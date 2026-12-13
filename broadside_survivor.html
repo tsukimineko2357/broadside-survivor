@@ -1,0 +1,3844 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BROADSIDE SURVIVOR</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #06101c;
+            color: #f8f3e6;
+            font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            touch-action: none;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* 共通真鍮・ダークネイビーパネル */
+        .naval-panel {
+            background: linear-gradient(160deg, rgba(11, 26, 44, 0.92), rgba(6, 16, 29, 0.95));
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 236, 179, 0.2);
+            border-radius: 12px;
+        }
+        .brass-btn {
+            background: linear-gradient(180deg, #e5c158 0%, #b88928 55%, #8c6214 100%);
+            border: 2px solid #fff0b3;
+            color: #160e02;
+            font-weight: 900;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+            transition: transform 0.12s ease, filter 0.12s ease;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        .brass-btn:hover { filter: brightness(1.08); }
+        .brass-btn:active { transform: scale(0.96); }
+
+        .crimson-sail-btn {
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 60%, #450a0a 100%);
+            border: 2.5px solid #e6c373;
+            color: #fdf6e3;
+            font-weight: 900;
+            letter-spacing: 0.18em;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 24px rgba(212, 175, 55, 0.35), inset 0 1px 1px rgba(255, 230, 170, 0.45);
+            transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+        .crimson-sail-btn:hover {
+            filter: brightness(1.12);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 32px rgba(230, 195, 115, 0.55), inset 0 1px 1px rgba(255, 240, 190, 0.6);
+        }
+        .crimson-sail-btn:active { transform: scale(0.96); }
+
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(11, 26, 44, 0.88);
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            border-radius: 10px;
+            color: #f3d98b;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+        .icon-btn:hover { background: rgba(24, 48, 78, 0.95); }
+        .icon-btn:active { transform: scale(0.93); }
+
+        /* タイトル画面（説明なし・ビジュアル重視） */
+        #title-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: radial-gradient(circle at center, rgba(6, 16, 28, 0.18) 0%, rgba(4, 11, 20, 0.72) 100%);
+            pointer-events: none;
+        }
+        #title-mute-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 45;
+        }
+        .title-center-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 18px;
+            pointer-events: none;
+        }
+        .title-emblem {
+            width: clamp(132px, 24vw, 184px);
+            height: clamp(132px, 24vw, 184px);
+            filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.75));
+            animation: emblemFloat 4.2s ease-in-out infinite;
+        }
+        @keyframes emblemFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .title-main {
+            font-size: clamp(28px, 6vw, 56px);
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            background: linear-gradient(180deg, #fff8dc 0%, #e6c373 52%, #a67c2e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+            line-height: 1.1;
+        }
+        .title-sub-divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: min(320px, 75vw);
+            opacity: 0.85;
+        }
+        .title-sub-divider span {
+            flex: 1;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent, #d4af37, transparent);
+        }
+        #start-btn {
+            margin-top: 8px;
+            padding: 16px 52px;
+            font-size: clamp(19px, 3.6vw, 24px);
+        }
+
+        /* バトルHUD（上部縦積みスタックで重なり完全防止） */
+        #hud-top-stack {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            pointer-events: none;
+        }
+        .hud-row-primary {
+            width: 100%;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .hud-left-box {
+            width: min(290px, 54vw);
+            padding: 8px 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .bar-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+            color: #e6d5b8;
+        }
+        .gauge-track {
+            width: 100%;
+            height: 9px;
+            background: rgba(3, 9, 17, 0.9);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .gauge-fill-hp {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #16a34a, #4ade80);
+            transition: width 0.12s ease;
+        }
+        .gauge-fill-xp {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            transition: width 0.12s ease;
+        }
+        .hud-stats-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            color: #f3d98b;
+            margin-top: 1px;
+        }
+        .hud-stat-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .hud-right-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .hud-pill {
+            padding: 6px 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #f8f3e6;
+        }
+
+        /* 2段目：フィーバー＆ミッションバッジ */
+        .hud-row-badges {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-badge {
+            padding: 5px 13px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+        }
+        .badge-fever {
+            background: linear-gradient(90deg, rgba(180, 83, 9, 0.94), rgba(217, 119, 6, 0.94));
+            border: 1.5px solid #fde047;
+            color: #fef9c3;
+            animation: pulseGlow 0.9s infinite alternate;
+        }
+        .badge-mission {
+            background: rgba(11, 28, 48, 0.92);
+            border: 1.5px solid #38bdf8;
+            color: #e0f2fe;
+        }
+        @keyframes pulseGlow {
+            from { box-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
+            to { box-shadow: 0 0 18px rgba(250, 204, 21, 0.9); }
+        }
+
+        /* 3段目：ボス大型HPバー */
+        #boss-hp-container {
+            width: min(520px, 92vw);
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, rgba(24, 10, 14, 0.94), rgba(10, 16, 28, 0.95));
+            border: 1.5px solid #ef4444;
+            box-shadow: 0 6px 22px rgba(220, 38, 38, 0.4);
+        }
+        #boss-hp-container.kraken-theme {
+            border-color: #a855f7;
+            box-shadow: 0 6px 22px rgba(168, 85, 247, 0.4);
+        }
+        .boss-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 900;
+            margin-bottom: 5px;
+            color: #fecaca;
+        }
+        .kraken-theme .boss-header { color: #e9d5ff; }
+        .boss-bar-outer {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            background: rgba(5, 8, 15, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .boss-bar-delay {
+            position: absolute;
+            inset: 0 auto 0 0;
+            background: rgba(254, 240, 138, 0.75);
+            transition: width 0.25s ease;
+        }
+        .boss-bar-fill {
+            position: absolute;
+            inset: 0 auto 0 0;
+            background: linear-gradient(90deg, #991b1b, #ef4444, #f97316);
+            transition: width 0.08s linear;
+        }
+        .kraken-theme .boss-bar-fill {
+            background: linear-gradient(90deg, #581c87, #9333ea, #c084fc);
+        }
+        .boss-phase-mark {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #fde047;
+            z-index: 3;
+        }
+
+        /* 4段目：通知バナー */
+        #banner-box {
+            padding: 6px 16px;
+            border-radius: 99px;
+            background: rgba(12, 27, 46, 0.94);
+            border: 1.5px solid #e6c373;
+            color: #fef3c7;
+            font-size: 12px;
+            font-weight: 900;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+            text-align: center;
+            max-width: 90vw;
+        }
+
+        /* 画面赤警告ビネット */
+        #warning-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+            box-shadow: inset 0 0 90px rgba(220, 38, 38, 0.72);
+            animation: vignettePulse 0.6s ease-in-out infinite alternate;
+        }
+        @keyframes vignettePulse {
+            from { opacity: 0.35; }
+            to { opacity: 0.95; }
+        }
+
+        /* モーダル共通 */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(3, 9, 18, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            pointer-events: auto;
+        }
+        .modal-card-container {
+            width: 100%;
+            max-width: 1140px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .modal-title {
+            font-size: clamp(18px, 3.4vw, 26px);
+            font-weight: 900;
+            color: #f3d98b;
+            letter-spacing: 0.08em;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 4択カードグリッド */
+        .cards-grid-4 {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+        @media (max-width: 960px) {
+            .cards-grid-4 {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+        }
+        @media (max-width: 520px) {
+            .cards-grid-4 {
+                grid-template-columns: 1fr;
+                gap: 12px;
+            }
+        }
+        .upgrade-card {
+            position: relative;
+            background: linear-gradient(170deg, rgba(15, 34, 58, 0.96), rgba(7, 18, 32, 0.98));
+            border: 2px solid var(--card-accent, #d4af37);
+            border-radius: 14px;
+            padding: 16px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 10px;
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(255, 255, 255, 0.04);
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+        }
+        .upgrade-card:hover {
+            transform: translateY(-4px);
+            filter: brightness(1.08);
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.7), 0 0 18px var(--card-accent, rgba(212, 175, 55, 0.45));
+        }
+        .upgrade-card:active { transform: scale(0.97); }
+        .upgrade-card.evo-card {
+            background: linear-gradient(170deg, rgba(58, 36, 10, 0.97), rgba(24, 14, 5, 0.99));
+            border-width: 2.5px;
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.45), inset 0 0 20px rgba(250, 204, 21, 0.15);
+        }
+        .card-top-bar {
+            position: absolute;
+            top: 0;
+            left: 16px;
+            right: 16px;
+            height: 4px;
+            border-radius: 0 0 6px 6px;
+            background: var(--card-accent, #d4af37);
+        }
+        .card-badge-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+        }
+        .card-cat-pill {
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--card-accent, #e6c373);
+            border: 1px solid var(--card-accent, #e6c373);
+        }
+        .card-lv-pill {
+            padding: 2px 8px;
+            border-radius: 99px;
+            background: rgba(4, 12, 22, 0.85);
+            color: #fef3c7;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+        .card-icon-medal {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16), rgba(4, 11, 20, 0.9));
+            border: 2px solid var(--card-accent, #d4af37);
+            box-shadow: 0 0 16px rgba(0, 0, 0, 0.5);
+        }
+        .card-name {
+            font-size: 16px;
+            font-weight: 900;
+            color: #fffbeb;
+        }
+        .card-desc {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #cbd5e1;
+            flex: 1;
+        }
+        .card-evo-hint {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 8px;
+            background: rgba(250, 204, 21, 0.1);
+            border: 1px solid rgba(250, 204, 21, 0.35);
+            font-size: 11px;
+            font-weight: 800;
+            color: #fde68a;
+            line-height: 1.35;
+        }
+
+        /* ポーズ・リザルトモーダル内 */
+        .pause-box, .gameover-box {
+            width: 100%;
+            max-width: 640px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .evo-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        @media (max-width: 540px) {
+            .evo-grid { grid-template-columns: 1fr; }
+        }
+        .evo-recipe-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(5, 13, 24, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            font-size: 12px;
+        }
+        .result-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .result-stat-card {
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(5, 13, 24, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- タイトル画面（説明なし・ビジュアル重視） -->
+    <div id="title-overlay">
+        <button id="title-mute-btn" class="icon-btn" aria-label="Sound Toggle"></button>
+        <div class="title-center-box">
+            <svg class="title-emblem" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="emblemBg" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#173558"/>
+                        <stop offset="75%" stop-color="#09182b"/>
+                        <stop offset="100%" stop-color="#040b14"/>
+                    </radialGradient>
+                    <linearGradient id="brassRing" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#fff0b3"/>
+                        <stop offset="50%" stop-color="#d4af37"/>
+                        <stop offset="100%" stop-color="#7c5312"/>
+                    </linearGradient>
+                    <linearGradient id="steelBlade" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#f8fafc"/>
+                        <stop offset="50%" stop-color="#94a3b8"/>
+                        <stop offset="100%" stop-color="#475569"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="100" cy="100" r="92" fill="url(#emblemBg)" stroke="url(#brassRing)" stroke-width="5"/>
+                <circle cx="100" cy="100" r="80" stroke="#d4af37" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 4"/>
+                <!-- 羅針盤ローズ -->
+                <polygon points="100,14 110,88 186,100 110,112 100,186 90,112 14,100 90,88" fill="#d4af37" fill-opacity="0.28"/>
+                <polygon points="42,42 100,90 158,42 110,100 158,158 100,110 42,158 90,100" fill="#38bdf8" fill-opacity="0.22"/>
+                <!-- 交差サーベル -->
+                <path d="M36 154 L152 38 L162 44 L44 162 Z" fill="url(#steelBlade)"/>
+                <path d="M164 154 L48 38 L38 44 L156 162 Z" fill="url(#steelBlade)"/>
+                <circle cx="40" cy="158" r="8" fill="#d4af37" stroke="#451a03" stroke-width="2"/>
+                <circle cx="160" cy="158" r="8" fill="#d4af37" stroke="#451a03" stroke-width="2"/>
+                <!-- ガレオン船シルエット＆真紅の帆 -->
+                <path d="M52 126 L148 126 L136 146 L64 146 Z" fill="#5c2d16" stroke="#e6c373" stroke-width="2"/>
+                <rect x="97" y="48" width="6" height="78" fill="#e6c373"/>
+                <path d="M66 64 Q100 56 134 64 Q128 84 134 96 Q100 88 66 96 Q72 84 66 64 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="1.8"/>
+                <path d="M74 100 Q100 94 126 100 Q122 112 126 120 Q100 115 74 120 Q78 112 74 100 Z" fill="#fdf6e3" stroke="#d4af37" stroke-width="1.5"/>
+                <polygon points="100,36 118,43 100,50" fill="#ef4444"/>
+            </svg>
+            <h1 class="title-main">BROADSIDE<br>SURVIVOR</h1>
+            <div class="title-sub-divider"><span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="#d4af37"><polygon points="12,2 15,9 22,12 15,15 12,22 9,15 2,12 9,9"/></svg><span></span></div>
+            <button id="start-btn" class="crimson-sail-btn">出航する</button>
+        </div>
+    </div>
+
+    <!-- 警告ビネット -->
+    <div id="warning-vignette" class="hidden"></div>
+
+    <!-- バトルHUD（上部4段スタック） -->
+    <div id="hud-top-stack" class="hidden">
+        <!-- 1段目 -->
+        <div class="hud-row-primary">
+            <div class="naval-panel hud-left-box">
+                <div class="bar-label-row">
+                    <span>船体耐久 (HP)</span>
+                    <span id="hud-hp-text">200 / 200</span>
+                </div>
+                <div class="gauge-track"><div id="hud-hp-fill" class="gauge-fill-hp"></div></div>
+                <div class="bar-label-row" style="margin-top:2px;">
+                    <span id="hud-lv-text" style="color:#38bdf8;">Lv.1</span>
+                    <span id="hud-xp-text">0 / 40</span>
+                </div>
+                <div class="gauge-track"><div id="hud-xp-fill" class="gauge-fill-xp"></div></div>
+                <div class="hud-stats-mini">
+                    <span class="hud-stat-item" id="hud-score-wrap"></span>
+                    <span class="hud-stat-item" id="hud-kill-wrap"></span>
+                </div>
+            </div>
+
+            <div class="hud-right-box">
+                <div class="naval-panel hud-pill" id="hud-time-pill"></div>
+                <div class="naval-panel hud-pill" id="hud-weather-pill"></div>
+                <button id="hud-mute-btn" class="icon-btn" aria-label="Sound"></button>
+                <button id="hud-pause-btn" class="icon-btn" aria-label="Pause"></button>
+            </div>
+        </div>
+
+        <!-- 2段目：フィーバー＆ミッション -->
+        <div class="hud-row-badges">
+            <div id="fever-badge" class="status-badge badge-fever hidden"></div>
+            <div id="mission-badge" class="status-badge badge-mission hidden"></div>
+        </div>
+
+        <!-- 3段目：ボス大型HPバー -->
+        <div id="boss-hp-container" class="hidden">
+            <div class="boss-header">
+                <span id="boss-name-label">重装ガレオン旗艦</span>
+                <span id="boss-hp-num">1860 / 1860</span>
+            </div>
+            <div class="boss-bar-outer">
+                <div id="boss-bar-delay" class="boss-bar-delay" style="width:100%;"></div>
+                <div id="boss-bar-fill" class="boss-bar-fill" style="width:100%;"></div>
+                <div class="boss-phase-mark"></div>
+            </div>
+        </div>
+
+        <!-- 4段目：通知バナー -->
+        <div id="banner-box" class="hidden"></div>
+    </div>
+
+    <!-- レベルアップ・進化4択モーダル -->
+    <div id="levelup-modal" class="modal-backdrop hidden">
+        <div class="naval-panel modal-card-container">
+            <div class="modal-title" id="levelup-title">兵装強化を選択</div>
+            <div id="levelup-cards" class="cards-grid-4"></div>
+        </div>
+    </div>
+
+    <!-- 一時停止＆進化レシピモーダル -->
+    <div id="pause-modal" class="modal-backdrop hidden">
+        <div class="naval-panel pause-box">
+            <div class="modal-title" style="justify-content:center;">航海一時停止</div>
+            <div style="font-size:12px;font-weight:900;color:#e6c373;letter-spacing:0.06em;">武器進化レシピ（対象スキル1つが Lv.10 に到達すると進化カード出現）</div>
+            <div id="pause-evo-list" class="evo-grid"></div>
+            <div style="display:flex;gap:12px;justify-content:center;margin-top:6px;">
+                <button id="resume-btn" class="brass-btn" style="padding:12px 28px;font-size:15px;">航海を再開</button>
+                <button id="restart-pause-btn" class="icon-btn" style="width:auto;padding:0 20px;height:44px;font-weight:900;">最初から出航</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ゲームオーバーモーダル -->
+    <div id="gameover-modal" class="modal-backdrop hidden">
+        <div class="naval-panel gameover-box">
+            <div class="modal-title" style="justify-content:center;color:#fca5a5;">撃沈 — 航海終了</div>
+            <div id="result-stats" class="result-stats-grid"></div>
+            <button id="retry-btn" class="crimson-sail-btn" style="padding:14px 32px;font-size:18px;align-self:center;margin-top:6px;">再び出航する</button>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // ==========================================
+        // 1. 精密SVGアイコン定義（Unicode絵文字ゼロ）
+        // ==========================================
+        const SVG = {
+            soundOn: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+            soundOff: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`,
+            pause: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+            clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e6c373" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>`,
+            skull: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fca5a5" stroke-width="2"><circle cx="12" cy="10" r="7"/><path d="M9 17v3h6v-3"/><circle cx="9.5" cy="9.5" r="1" fill="#fca5a5"/><circle cx="14.5" cy="9.5" r="1" fill="#fca5a5"/></svg>`,
+            trophy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z"/><path d="M12 15v5"/><path d="M8 20h8"/></svg>`,
+            sun: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2"><circle cx="12" cy="12" r="4" fill="#fde047" fill-opacity="0.3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`,
+            storm: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><polyline points="13 11 10 16 14 16 11 21" stroke="#fde047"/></svg>`,
+            fog: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M2 13h18M5 17h14"/></svg>`,
+            volcano: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.2"><polygon points="3 20 9 9 15 9 21 20" fill="#7c2d12"/><path d="M10 9l-2-4M14 9l2-4M12 8V3" stroke="#fde047"/></svg>`,
+            fever: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fef08a" stroke-width="2.2"><path d="M12 2c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 3 3-1-2-1-5 0-7z" fill="#f59e0b"/></svg>`,
+            compass: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polygon points="16 8 14 14 8 16 10 10 16 8" fill="#38bdf8"/></svg>`
+        };
+
+        const CARD_SVGS = {
+            multishot: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="14" cy="16" r="5" fill="#fbbf24"/><circle cx="34" cy="16" r="5" fill="#fbbf24"/><circle cx="24" cy="11" r="6" fill="#fef08a"/><path d="M10 38 L16 22 M24 40 L24 18 M38 38 L32 22" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+            damage: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="26" r="13" fill="#334155" stroke="#f87171" stroke-width="2.5"/><circle cx="20" cy="22" r="4" fill="#94a3b8"/><path d="M31 15 L38 8" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><circle cx="39" cy="7" r="3" fill="#ef4444"/></svg>`,
+            reload: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="6 4"/><polygon points="26,10 16,26 24,26 22,38 32,22 24,22" fill="#fde047"/></svg>`,
+            range: `<svg width="38" height="38" viewBox="0 0 48 48"><rect x="8" y="21" width="30" height="6" rx="3" fill="#cbd5e1" stroke="#38bdf8" stroke-width="2"/><polygon points="36,16 44,24 36,32" fill="#38bdf8"/><circle cx="14" cy="24" r="4" fill="#0284c7"/></svg>`,
+            fire: `<svg width="38" height="38" viewBox="0 0 48 48"><path d="M24 6 C30 16 38 20 38 30 A14 14 0 0 1 10 30 C10 23 15 18 18 14 C18 19 21 21 24 21 C22 16 22 11 24 6 Z" fill="#f97316" stroke="#fde047" stroke-width="2"/><circle cx="24" cy="31" r="6" fill="#fef08a"/></svg>`,
+            chain: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="14" cy="32" r="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5"/><circle cx="34" cy="16" r="8" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2.5"/><path d="M19 27 L29 21" stroke="#93c5fd" stroke-width="4" stroke-dasharray="4 3"/></svg>`,
+            shock: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="#312e81" stroke="#a5b4fc" stroke-width="2"/><polyline points="26,8 17,24 25,24 21,40 32,22 24,22" fill="#c7d2fe" stroke="#818cf8" stroke-width="1.5"/></svg>`,
+            pierce: `<svg width="38" height="38" viewBox="0 0 48 48"><polygon points="24,6 34,26 28,40 20,40 14,26" fill="#e2e8f0" stroke="#f43f5e" stroke-width="2.5"/><line x1="24" y1="8" x2="24" y2="38" stroke="#f43f5e" stroke-width="2"/></svg>`,
+            explosive: `<svg width="38" height="38" viewBox="0 0 48 48"><polygon points="24,6 28,16 39,13 33,22 42,29 31,32 33,42 24,35 15,42 17,32 6,29 15,22 9,13 20,16" fill="#ef4444" stroke="#fde047" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="#fef08a"/></svg>`,
+            mine: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="24" r="11" fill="#1f2937" stroke="#fb923c" stroke-width="2.5"/><path d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4 4M32 32l4 4M36 12l-4 4M16 32l-4 4" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="#ef4444"/></svg>`,
+            grapeshot: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="18" cy="18" r="4" fill="#fbbf24"/><circle cx="30" cy="16" r="4" fill="#fbbf24"/><circle cx="24" cy="25" r="4.5" fill="#fde047"/><circle cx="15" cy="30" r="4" fill="#f59e0b"/><circle cx="33" cy="29" r="4" fill="#f59e0b"/><circle cx="24" cy="35" r="4" fill="#fbbf24"/></svg>`,
+            crit: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="none" stroke="#facc15" stroke-width="2.5"/><circle cx="24" cy="24" r="5" fill="#ef4444"/><path d="M24 6v7M24 35v7M6 24h7M35 24h7" stroke="#facc15" stroke-width="2.5"/></svg>`,
+            hull: `<svg width="38" height="38" viewBox="0 0 48 48"><path d="M24 7 L38 14 V25 C38 34 24 41 24 41 C24 41 10 34 10 25 V14 Z" fill="#065f46" stroke="#34d399" stroke-width="2.5"/><path d="M24 16v14M17 23h14" stroke="#ecfdf5" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+            auto_repair: `<svg width="38" height="38" viewBox="0 0 48 48"><circle cx="24" cy="25" r="14" fill="#064e3b" stroke="#10b981" stroke-width="2.5"/><rect x="20" y="7" width="8" height="4" rx="1" fill="#fbbf24"/><path d="M24 18v14M17 25h14" stroke="#6ee7b7" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+            speed: `<svg width="38" height="38" viewBox="0 0 48 48"><path d="M14 36 Q26 24 16 10 Q34 16 36 36 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2.5"/><path d="M8 38 H40" stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"/></svg>`,
+            armor: `<svg width="38" height="38" viewBox="0 0 48 48"><rect x="11" y="10" width="26" height="28" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/><circle cx="16" cy="15" r="2" fill="#e2e8f0"/><circle cx="32" cy="15" r="2" fill="#e2e8f0"/><circle cx="16" cy="33" r="2" fill="#e2e8f0"/><circle cx="32" cy="33" r="2" fill="#e2e8f0"/><line x1="11" y1="24" x2="37" y2="24" stroke="#64748b" stroke-width="2"/></svg>`,
+            magnet_net: `<svg width="38" height="38" viewBox="0 0 48 48"><path d="M14 12 V26 A10 10 0 0 0 34 26 V12" fill="none" stroke="#ec4899" stroke-width="6" stroke-linecap="round"/><rect x="11" y="10" width="6" height="6" fill="#f8fafc"/><rect x="31" y="10" width="6" height="6" fill="#f8fafc"/></svg>`,
+            evo_dragon: `<svg width="40" height="40" viewBox="0 0 48 48"><path d="M8 34 Q18 10 40 12 Q30 24 38 34 Q24 30 8 34 Z" fill="#ea580c" stroke="#fde047" stroke-width="2.5"/><circle cx="28" cy="21" r="5" fill="#fef08a"/></svg>`,
+            evo_thunder: `<svg width="40" height="40" viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.5"/><path d="M12 16 L24 24 L36 14 M14 34 L24 24 L35 34 M24 8 V40" stroke="#c7d2fe" stroke-width="2.5"/></svg>`,
+            evo_torpedo: `<svg width="40" height="40" viewBox="0 0 48 48"><path d="M10 34 L34 10 L38 14 L14 38 Z" fill="#06b6d4" stroke="#ecfeff" stroke-width="2"/><polygon points="34,10 41,7 38,14" fill="#ef4444"/><path d="M8 32 L16 40" stroke="#fde047" stroke-width="3"/></svg>`,
+            evo_ironstorm: `<svg width="40" height="40" viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="#7f1d1d" stroke="#fca5a5" stroke-width="2.5"/><polygon points="24,8 29,20 40,24 29,28 24,40 19,28 8,24 19,20" fill="#fde047"/></svg>`
+        };
+
+        // ==========================================
+        // 2. プロシージャルWeb Audio APIサウンドエンジン
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.master = null;
+                this.noiseBuf = null;
+                this.muted = false;
+                this.unlocked = false;
+                this.shantyStep = 0;
+                this.shantyTimer = 0;
+            }
+
+            unlock() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (!AudioCtx) return;
+                        this.ctx = new AudioCtx();
+                        const comp = this.ctx.createDynamicsCompressor();
+                        comp.threshold.value = -14;
+                        comp.knee.value = 18;
+                        comp.ratio.value = 6;
+                        comp.attack.value = 0.004;
+                        comp.release.value = 0.16;
+
+                        this.master = this.ctx.createGain();
+                        this.master.gain.value = this.muted ? 0 : 0.85;
+                        comp.connect(this.master);
+                        this.master.connect(this.ctx.destination);
+                        this.out = comp;
+
+                        const len = this.ctx.sampleRate * 1.5;
+                        this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                        const data = this.noiseBuf.getChannelData(0);
+                        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+                    }
+                    if (this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                    if (!this.unlocked && this.ctx) {
+                        const b = this.ctx.createBuffer(1, 1, 22050);
+                        const s = this.ctx.createBufferSource();
+                        s.buffer = b;
+                        s.connect(this.ctx.destination);
+                        s.start(0);
+                        this.unlocked = true;
+                    }
+                } catch (e) {}
+            }
+
+            setMuted(m) {
+                this.muted = m;
+                if (this.master && this.ctx) {
+                    this.master.gain.setValueAtTime(m ? 0 : 0.85, this.ctx.currentTime);
+                }
+            }
+
+            tone(freq, endFreq, dur, type = 'sine', vol = 0.2, delay = 0) {
+                if (this.muted || !this.ctx || !this.out) return;
+                try {
+                    const t0 = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+                    if (endFreq && endFreq !== freq) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
+                    }
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.linearRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.01);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    osc.connect(g);
+                    g.connect(this.out);
+                    osc.start(t0);
+                    osc.stop(t0 + dur + 0.02);
+                } catch (e) {}
+            }
+
+            noise(dur, filterFreq, filterType = 'lowpass', vol = 0.25, delay = 0) {
+                if (this.muted || !this.ctx || !this.out || !this.noiseBuf) return;
+                try {
+                    const t0 = this.ctx.currentTime + delay;
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = this.noiseBuf;
+                    const flt = this.ctx.createBiquadFilter();
+                    flt.type = filterType;
+                    flt.frequency.setValueAtTime(filterFreq, t0);
+                    const g = this.ctx.createGain();
+                    g.gain.setValueAtTime(0.0001, t0);
+                    g.gain.linearRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.01);
+                    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                    src.connect(flt);
+                    flt.connect(g);
+                    g.connect(this.out);
+                    src.start(t0);
+                    src.stop(t0 + dur + 0.02);
+                } catch (e) {}
+            }
+
+            bell() {
+                this.tone(880, 880, 0.28, 'sine', 0.16);
+                this.tone(1320, 1320, 0.22, 'triangle', 0.1, 0.04);
+            }
+
+            // 迫力のある3層構造大砲発射音
+            cannon(powerScale = 1) {
+                const p = Math.min(1.35, Math.max(0.85, powerScale));
+                this.tone(145 / p, 36, 0.24, 'triangle', 0.42);
+                this.noise(0.22, 680 / p, 'lowpass', 0.38);
+                this.tone(920, 240, 0.06, 'square', 0.14);
+            }
+
+            subCannon() {
+                this.tone(190, 58, 0.14, 'triangle', 0.24);
+                this.noise(0.12, 950, 'bandpass', 0.22);
+            }
+
+            dragonBreath() {
+                this.noise(0.14, 520, 'bandpass', 0.22);
+                this.tone(110, 75, 0.12, 'sawtooth', 0.12);
+            }
+
+            torpedoFire() {
+                this.tone(320, 680, 0.22, 'sine', 0.22);
+                this.noise(0.18, 1200, 'highpass', 0.16);
+            }
+
+            // 控えめな撃破コンボチャイム
+            kill(combo = 1) {
+                const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+                const note = scale[Math.min(scale.length - 1, (combo - 1) % scale.length)];
+                this.tone(110, 42, 0.14, 'triangle', 0.1);
+                this.tone(note, note * 1.02, 0.18, 'sine', 0.075);
+                this.tone(note * 1.5, note * 1.5, 0.14, 'triangle', 0.045, 0.03);
+            }
+
+            hitPlayer() {
+                this.tone(95, 32, 0.28, 'sawtooth', 0.32);
+                this.noise(0.24, 340, 'lowpass', 0.3);
+            }
+
+            heal() {
+                this.tone(523.25, 659.25, 0.16, 'sine', 0.16);
+                this.tone(783.99, 1046.5, 0.22, 'sine', 0.16, 0.08);
+            }
+
+            levelUp() {
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((n, i) => this.tone(n, n, 0.25, 'triangle', 0.18, i * 0.07));
+            }
+
+            evolve() {
+                const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.5];
+                notes.forEach((n, i) => {
+                    this.tone(n, n * 1.01, 0.45, 'triangle', 0.22, i * 0.06);
+                    this.tone(n * 0.5, n * 0.5, 0.45, 'sine', 0.18, i * 0.06);
+                });
+                this.noise(0.5, 1400, 'bandpass', 0.2);
+            }
+
+            bossHorn() {
+                this.tone(73.42, 69.3, 1.1, 'sawtooth', 0.28);
+                this.tone(110.0, 103.8, 1.1, 'sawtooth', 0.22);
+                this.noise(0.8, 220, 'lowpass', 0.22);
+            }
+
+            bossBeat() {
+                this.tone(68, 34, 0.22, 'sine', 0.36);
+                this.tone(115, 48, 0.16, 'triangle', 0.26, 0.14);
+                this.noise(0.1, 300, 'lowpass', 0.16, 0.14);
+            }
+
+            thunderCharge() {
+                this.noise(0.45, 2400, 'highpass', 0.055);
+            }
+
+            thunderStrike() {
+                this.noise(0.48, 420, 'lowpass', 0.14);
+                this.noise(0.18, 1900, 'bandpass', 0.09);
+                this.tone(82, 28, 0.42, 'triangle', 0.13);
+            }
+
+            volcanoBubble() {
+                this.tone(140, 260, 0.16, 'sine', 0.12);
+                this.tone(180, 320, 0.14, 'sine', 0.1, 0.12);
+            }
+
+            volcanoErupt() {
+                this.tone(90, 28, 0.45, 'sawtooth', 0.26);
+                this.noise(0.5, 850, 'bandpass', 0.24);
+            }
+
+            krakenSlam() {
+                this.tone(88, 28, 0.36, 'triangle', 0.3);
+                this.noise(0.32, 480, 'lowpass', 0.28);
+            }
+
+            updateShanty(dt) {
+                this.shantyTimer -= dt;
+                if (this.shantyTimer > 0) return;
+                this.shantyTimer = 0.195; // BPM ~154
+                const melody = [
+                    293.66, 349.23, 440.00, 440.00, 493.88, 440.00, 392.00, 349.23,
+                    293.66, 349.23, 440.00, 523.25, 493.88, 440.00, 392.00, 0,
+                    587.33, 523.25, 493.88, 440.00, 392.00, 349.23, 392.00, 440.00,
+                    349.23, 329.63, 293.66, 261.63, 293.66, 293.66, 0, 0
+                ];
+                const bass = [146.83, 0, 220.00, 0, 174.61, 0, 220.00, 0];
+                const idx = this.shantyStep % melody.length;
+                const bIdx = this.shantyStep % bass.length;
+                if (melody[idx] > 0) this.tone(melody[idx], melody[idx], 0.16, 'triangle', 0.11);
+                if (bass[bIdx] > 0) this.tone(bass[bIdx], bass[bIdx] * 0.98, 0.17, 'sine', 0.13);
+                if (this.shantyStep % 2 === 1) this.noise(0.05, 3200, 'highpass', 0.05);
+                this.shantyStep++;
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // ==========================================
+        // 3. カード＆武器進化定義（17種最大Lv.10・単体Lv.10進化）
+        // ==========================================
+        const UPGRADES = [
+            { id: 'multishot', cat: '砲撃', name: '大砲増設', color: '#f59e0b', maxLv: 10, desc: '2Lvごとに同時発射砲弾数 +1（最大6門斉射）＆単発威力強化' },
+            { id: 'damage', cat: '砲撃', name: '大口径砲身', color: '#ef4444', maxLv: 10, desc: '砲弾の基礎ダメージ +18% ＆ 弾径拡大' },
+            { id: 'reload', cat: '砲撃', name: '熟練砲手', color: '#38bdf8', maxLv: 10, desc: '主砲リロード時間を -7.5% 短縮し連射速度アップ' },
+            { id: 'range', cat: '砲撃', name: '長砲身ライフル', color: '#0ea5e9', maxLv: 10, desc: '自動照準の射程距離 +10% ＆ 弾速 +12%' },
+            { id: 'fire', cat: '属性', name: '焼夷火炎弾', color: '#f97316', maxLv: 10, evo: 'evo_dragon', desc: '着弾時に敵を炎上させ継続スリップダメージを与える' },
+            { id: 'chain', cat: '属性', name: '鎖鉄球弾', color: '#60a5fa', maxLv: 10, desc: '命中した敵艦の移動速度を大幅に低下させる（※黄金船無効）' },
+            { id: 'shock', cat: '属性', name: '蓄電コイル弾', color: '#818cf8', maxLv: 10, evo: 'evo_thunder', desc: '着弾時に近くの敵艦へ放電連鎖ダメージを飛ばす' },
+            { id: 'pierce', cat: '属性', name: '徹甲貫通弾', color: '#f43f5e', maxLv: 10, evo: 'evo_ironstorm', desc: '敵船を貫通する回数を +1 増加（※岩礁は貫通しない）' },
+            { id: 'explosive', cat: '副兵装', name: '榴弾火薬', color: '#dc2626', maxLv: 10, desc: '敵や岩礁への着弾時に周囲へ爆風範囲ダメージを発生' },
+            { id: 'mine', cat: '副兵装', name: '浮遊機雷', color: '#fb923c', maxLv: 10, evo: 'evo_torpedo', desc: '自船周囲に爆発機雷を定期投下し威力と頻度を強化' },
+            { id: 'grapeshot', cat: '副兵装', name: '近接ぶどう弾', color: '#fbbf24', maxLv: 10, desc: '近距離に迫った射線の通る敵へ散弾を自動迎撃発射' },
+            { id: 'crit', cat: '副兵装', name: '鷹の目照準', color: '#facc15', maxLv: 10, desc: 'クリティカル発生率 +6% ＆ 会心ダメージ倍率 +12%' },
+            { id: 'hull', cat: '船体', name: '補強船体', color: '#34d399', maxLv: 10, desc: '最大HP +40 上昇 ＆ 同時にHPを 40 即時回復' },
+            { id: 'auto_repair', cat: '船体', name: '船医の自動修復', color: '#10b981', maxLv: 10, desc: '一定時間ごとに船体HPを自動修復する（Lvで間隔短縮＆回復増）' },
+            { id: 'speed', cat: '船体', name: '大三角帆', color: '#7dd3fc', maxLv: 10, desc: '推進力・最高速度 +8% ＆ 旋回速度 +10%' },
+            { id: 'armor', cat: '船体', name: '鉄板装甲', color: '#94a3b8', maxLv: 10, desc: '敵からの被ダメージを 5% ずつ軽減（最大50%軽減）' },
+            { id: 'magnet_net', cat: '回収', name: '回収網＆コンパス', color: '#ec4899', maxLv: 10, desc: '経験値ジェムの回収範囲 +24px（※回復薬・酒樽・進化は無関係）' }
+        ];
+
+        const EVOLUTIONS = [
+            { id: 'evo_dragon', name: '竜の吐息', color: '#f97316', req: ['fire'], desc: 'ロックオン方向へ高出力の連続火炎ブレスを放射（岩礁で遮断）' },
+            { id: 'evo_thunder', name: 'サンダーネット', color: '#818cf8', req: ['shock'], desc: '着弾点から周囲へ紫青稲妻が連鎖し感電麻痺を与える（※黄金船無効）' },
+            { id: 'evo_torpedo', name: '追尾魚雷', color: '#22d3ee', req: ['mine'], desc: '敵・ボス・黄金船を自動追尾し着弾・岩礁衝突で大爆発を起こす' },
+            { id: 'evo_ironstorm', name: '徹甲爆砕嵐', color: '#ef4444', req: ['pierce'], desc: '敵を貫通するたびに爆風を連鎖発生させる超重砲弾を放つ' }
+        ];
+
+        const UPGRADE_MAP = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
+        const EVO_MAP = Object.fromEntries(EVOLUTIONS.map(e => [e.id, e]));
+
+        // ==========================================
+        // 4. DOM参照 & キャンバス初期化
+        // ==========================================
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const titleOverlay = document.getElementById('title-overlay');
+        const titleMuteBtn = document.getElementById('title-mute-btn');
+        const startBtn = document.getElementById('start-btn');
+        const warningVignette = document.getElementById('warning-vignette');
+
+        const hudTopStack = document.getElementById('hud-top-stack');
+        const hudHpText = document.getElementById('hud-hp-text');
+        const hudHpFill = document.getElementById('hud-hp-fill');
+        const hudLvText = document.getElementById('hud-lv-text');
+        const hudXpText = document.getElementById('hud-xp-text');
+        const hudXpFill = document.getElementById('hud-xp-fill');
+        const hudScoreWrap = document.getElementById('hud-score-wrap');
+        const hudKillWrap = document.getElementById('hud-kill-wrap');
+        const hudTimePill = document.getElementById('hud-time-pill');
+        const hudWeatherPill = document.getElementById('hud-weather-pill');
+        const hudMuteBtn = document.getElementById('hud-mute-btn');
+        const hudPauseBtn = document.getElementById('hud-pause-btn');
+
+        const feverBadge = document.getElementById('fever-badge');
+        const missionBadge = document.getElementById('mission-badge');
+        const bossHpContainer = document.getElementById('boss-hp-container');
+        const bossNameLabel = document.getElementById('boss-name-label');
+        const bossHpNum = document.getElementById('boss-hp-num');
+        const bossBarDelay = document.getElementById('boss-bar-delay');
+        const bossBarFill = document.getElementById('boss-bar-fill');
+        const bannerBox = document.getElementById('banner-box');
+
+        const levelupModal = document.getElementById('levelup-modal');
+        const levelupTitle = document.getElementById('levelup-title');
+        const levelupCards = document.getElementById('levelup-cards');
+
+        const pauseModal = document.getElementById('pause-modal');
+        const pauseEvoList = document.getElementById('pause-evo-list');
+        const resumeBtn = document.getElementById('resume-btn');
+        const restartPauseBtn = document.getElementById('restart-pause-btn');
+
+        const gameoverModal = document.getElementById('gameover-modal');
+        const resultStats = document.getElementById('result-stats');
+        const retryBtn = document.getElementById('retry-btn');
+
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+        let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        function resizeCanvas() {
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            dpr = Math.min(2, window.devicePixelRatio || 1);
+            canvas.width = Math.floor(viewW * dpr);
+            canvas.height = Math.floor(viewH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ==========================================
+        // 5. ユーティリティ & 数学ヘルパー
+        // ==========================================
+        const WORLD_W = 2600;
+        const WORLD_H = 2600;
+        const WORLD_MARGIN = 110;
+
+        const rand = (min, max) => Math.random() * (max - min) + min;
+        const randInt = (min, max) => Math.floor(rand(min, max + 1));
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const hypot = (dx, dy) => Math.hypot(dx, dy);
+        const lerpAngle = (a, b, t) => {
+            let diff = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+            return a + diff * t;
+        };
+
+        function segHitsCircle(x1, y1, x2, y2, cx, cy, r) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const lenSq = dx * dx + dy * dy;
+            if (lenSq < 0.0001) return hypot(cx - x1, cy - y1) <= r;
+            let t = ((cx - x1) * dx + (cy - y1) * dy) / lenSq;
+            t = clamp(t, 0, 1);
+            const px = x1 + t * dx;
+            const py = y1 + t * dy;
+            return hypot(cx - px, cy - py) <= r;
+        }
+
+        function lineBlockedByReef(x1, y1, x2, y2) {
+            for (let i = 0; i < reefs.length; i++) {
+                const rf = reefs[i];
+                if (segHitsCircle(x1, y1, x2, y2, rf.x, rf.y, rf.r * 0.92)) return true;
+            }
+            return false;
+        }
+
+        function clipRayToReefs(x1, y1, angle, maxDist) {
+            let bestDist = maxDist;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            for (let i = 0; i < reefs.length; i++) {
+                const rf = reefs[i];
+                const fx = x1 - rf.x;
+                const fy = y1 - rf.y;
+                const b = 2 * (fx * cos + fy * sin);
+                const c = fx * fx + fy * fy - (rf.r * 0.92) * (rf.r * 0.92);
+                const disc = b * b - 4 * c;
+                if (disc >= 0) {
+                    const t = (-b - Math.sqrt(disc)) * 0.5;
+                    if (t >= 0 && t < bestDist) bestDist = t;
+                }
+            }
+            return { x: x1 + cos * bestDist, y: y1 + sin * bestDist, dist: bestDist };
+        }
+
+        // ==========================================
+        // 6. ゲーム状態変数
+        // ==========================================
+        let gameState = 'title'; // 'title' | 'playing' | 'levelup' | 'paused' | 'gameover'
+        let elapsed = 0;
+        let score = 0;
+        let kills = 0;
+        let killCombo = 0;
+        let comboTimer = 0;
+        let slowMoTimer = 0;
+        let shakeTimer = 0;
+        let shakePower = 0;
+        let bannerTimer = 0;
+        let warningTimer = 0;
+
+        // タイトル背景用の装飾エンティティ
+        const titleShips = [
+            { x: 0.18, y: 0.28, angle: 0.35, speed: 22, scale: 0.9, isEnemy: true },
+            { x: 0.82, y: 0.68, angle: -2.6, speed: 26, scale: 1.05, isEnemy: false },
+            { x: 0.72, y: 0.22, angle: 2.3, speed: 18, scale: 0.75, isEnemy: true }
+        ];
+        const titleSparks = Array.from({ length: 28 }, () => ({
+            x: Math.random(), y: Math.random(), vy: rand(12, 32), r: rand(1.2, 2.8), alpha: rand(0.3, 0.9)
+        }));
+
+        // プレイヤー状態
+        let player = null;
+        let reefs = [];
+        let whirlpools = [];
+        let enemies = [];
+        let bullets = [];
+        let enemyBullets = [];
+        let mines = [];
+        let drops = [];
+        let particles = [];
+        let wakes = [];
+        let floatingTexts = [];
+        let lightnings = [];
+        let lightningWarnings = [];
+        let lavaPools = [];
+        let magmaWarnings = [];
+        let waterPlumes = [];
+        let evoAwakenEffects = [];
+
+        // タイマー・進行管理
+        let spawnTimer = 0;
+        let bossTimer = 55;
+        let bossBeatTimer = 0;
+        let bossHpDelayVal = 0;
+        let weather = 'clear'; // 'clear' | 'storm' | 'fog' | 'volcano'
+        let weatherTimer = 45;
+        let weatherEventTimer = 0;
+        let feverTimer = 0;
+        let mission = null; // { type, timer, maxTimer, x, y, r, progress }
+        let missionCooldown = 26;
+
+        // 入力管理（フローティングジョイスティック＆キーボード）
+        const keys = {};
+        const joy = {
+            active: false,
+            pointerId: null,
+            startX: 0,
+            startY: 0,
+            curX: 0,
+            curY: 0,
+            dx: 0,
+            dy: 0,
+            maxR: 56
+        };
+
+        // ==========================================
+        // 7. 初期化・リセット処理
+        // ==========================================
+        function calcNextXp(lv) {
+            if (lv <= 12) return Math.round(35 + lv * 16);
+            if (lv <= 22) return Math.round(227 + (lv - 12) * 34);
+            const over = lv - 22;
+            return Math.round(567 + over * 58 + over * over * 2.8);
+        }
+
+        function initWorldEnvironment() {
+            reefs = [];
+            whirlpools = [];
+            const cx = WORLD_W / 2;
+            const cy = WORLD_H / 2;
+
+            // 玄武岩の岩礁配置（中央スポーン周辺を避ける）
+            for (let i = 0; i < 16; i++) {
+                let rx, ry, rr, ok;
+                for (let tries = 0; tries < 30; tries++) {
+                    rx = rand(260, WORLD_W - 260);
+                    ry = rand(260, WORLD_H - 260);
+                    rr = rand(38, 66);
+                    if (hypot(rx - cx, ry - cy) < 260) continue;
+                    ok = true;
+                    for (const other of reefs) {
+                        if (hypot(rx - other.x, ry - other.y) < rr + other.r + 170) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if (ok) break;
+                }
+                if (ok) {
+                    const pts = [];
+                    const segs = 11;
+                    for (let s = 0; s < segs; s++) {
+                        const a = (s / segs) * Math.PI * 2;
+                        pts.push({ a, rad: rr * rand(0.82, 1.12) });
+                    }
+                    reefs.push({ x: rx, y: ry, r: rr, pts, surfPhase: rand(0, Math.PI * 2) });
+                }
+            }
+
+            // 渦潮配置
+            for (let i = 0; i < 4; i++) {
+                let wx, wy, ok;
+                for (let tries = 0; tries < 25; tries++) {
+                    wx = rand(340, WORLD_W - 340);
+                    wy = rand(340, WORLD_H - 340);
+                    if (hypot(wx - cx, wy - cy) < 340) continue;
+                    ok = reefs.every(rf => hypot(wx - rf.x, wy - rf.y) > rf.r + 190);
+                    if (ok) break;
+                }
+                if (ok) whirlpools.push({ x: wx, y: wy, r: 95, rot: rand(0, Math.PI * 2) });
+            }
+        }
+
+        function resetGame() {
+            elapsed = 0;
+            score = 0;
+            kills = 0;
+            killCombo = 0;
+            comboTimer = 0;
+            slowMoTimer = 0;
+            shakeTimer = 0;
+            bannerTimer = 0;
+            warningTimer = 0;
+
+            const skills = {};
+            UPGRADES.forEach(u => skills[u.id] = 0);
+            const evos = {};
+            EVOLUTIONS.forEach(e => evos[e.id] = false);
+
+            player = {
+                x: WORLD_W / 2,
+                y: WORLD_H / 2,
+                vx: 0,
+                vy: 0,
+                angle: -Math.PI / 2,
+                turretAngle: -Math.PI / 2,
+                r: 22,
+                hp: 200,
+                maxHp: 200,
+                lv: 1,
+                xp: 0,
+                nextXp: calcNextXp(1),
+                fireTimer: 0,
+                reloadMax: 0.78,
+                recoil: 0,
+                mineTimer: 2.5,
+                grapeTimer: 1.5,
+                repairTimer: 4.5,
+                invuln: 0,
+                wakeTimer: 0,
+                targetEnemy: null,
+                skills,
+                evos
+            };
+
+            enemies = [];
+            bullets = [];
+            enemyBullets = [];
+            mines = [];
+            drops = [];
+            particles = [];
+            wakes = [];
+            floatingTexts = [];
+            lightnings = [];
+            lightningWarnings = [];
+            lavaPools = [];
+            magmaWarnings = [];
+            waterPlumes = [];
+            evoAwakenEffects = [];
+
+            spawnTimer = 0.4;
+            bossTimer = 55;
+            bossBeatTimer = 0;
+            bossHpDelayVal = 0;
+            weather = 'clear';
+            weatherTimer = 45;
+            weatherEventTimer = 2.0;
+            feverTimer = 0;
+            mission = null;
+            missionCooldown = 22;
+
+            joy.active = false;
+            joy.pointerId = null;
+            joy.dx = 0;
+            joy.dy = 0;
+
+            initWorldEnvironment();
+
+            // 初期周囲に数隻配置
+            for (let i = 0; i < 5; i++) {
+                spawnEnemy('sloop');
+            }
+
+            bannerBox.classList.add('hidden');
+            warningVignette.classList.add('hidden');
+            bossHpContainer.classList.add('hidden');
+            feverBadge.classList.add('hidden');
+            missionBadge.classList.add('hidden');
+            levelupModal.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            gameoverModal.classList.add('hidden');
+            titleOverlay.classList.add('hidden');
+            hudTopStack.classList.remove('hidden');
+
+            gameState = 'playing';
+            updateHud();
+        }
+
+        // ==========================================
+        // 8. UI・通知・モーダル操作
+        // ==========================================
+        function syncMuteIcons() {
+            const ic = sound.muted ? SVG.soundOff : SVG.soundOn;
+            titleMuteBtn.innerHTML = ic;
+            hudMuteBtn.innerHTML = ic;
+        }
+        hudPauseBtn.innerHTML = SVG.pause;
+        syncMuteIcons();
+
+        function toggleMute(e) {
+            if (e) e.stopPropagation();
+            sound.unlock();
+            sound.setMuted(!sound.muted);
+            syncMuteIcons();
+            if (!sound.muted) sound.bell();
+        }
+        titleMuteBtn.addEventListener('click', toggleMute);
+        hudMuteBtn.addEventListener('click', toggleMute);
+
+        function showBanner(text, duration = 3.2) {
+            bannerBox.textContent = text;
+            bannerBox.classList.remove('hidden');
+            bannerTimer = duration;
+        }
+
+        function triggerWarning(duration = 2.2) {
+            warningTimer = duration;
+            warningVignette.classList.remove('hidden');
+        }
+
+        function addFloatingText(x, y, text, color = '#fffbeb', size = 14) {
+            if (floatingTexts.length > 48) floatingTexts.shift();
+            floatingTexts.push({ x, y, text, color, size, life: 0.78, maxLife: 0.78 });
+        }
+
+        function addParticle(x, y, vx, vy, r, color, life, isPlus = false) {
+            if (particles.length > 260) particles.shift();
+            particles.push({ x, y, vx, vy, r, color, life, maxLife: life, isPlus });
+        }
+
+        // 4択カード生成（単体Lv.10進化条件）
+        function buildCardChoices(fromRelic = false) {
+            const availableEvos = EVOLUTIONS.filter(ev => {
+                if (player.evos[ev.id]) return false;
+                return ev.req.every(reqId => player.skills[reqId] >= 10);
+            });
+
+            const availableUpgrades = UPGRADES.filter(u => player.skills[u.id] < u.maxLv);
+            const choices = [];
+
+            // 進化可能カードがあれば優先候補に追加
+            const shuffledEvos = [...availableEvos].sort(() => Math.random() - 0.5);
+            for (const ev of shuffledEvos) {
+                if (choices.length < 4) choices.push({ isEvo: true, data: ev });
+            }
+
+            // 秘宝時は進化前提スキルを優先
+            let pool = [...availableUpgrades];
+            if (fromRelic) {
+                pool.sort((a, b) => (b.evo ? 1 : 0) - (a.evo ? 1 : 0) + (Math.random() - 0.5));
+            } else {
+                pool.sort(() => Math.random() - 0.5);
+            }
+
+            for (const u of pool) {
+                if (choices.length >= 4) break;
+                choices.push({ isEvo: false, data: u });
+            }
+
+            // 全カンスト時の財宝報酬
+            while (choices.length < 4) {
+                choices.push({ isTreasureBonus: true });
+            }
+            return choices;
+        }
+
+        function openLevelUpModal(fromRelic = false) {
+            gameState = 'levelup';
+            joy.active = false;
+            joy.dx = 0;
+            joy.dy = 0;
+            levelupTitle.textContent = fromRelic ? '黄金の秘宝 — 特別兵装選択' : `レベルアップ Lv.${player.lv} — 兵装を1つ選択`;
+            levelupCards.innerHTML = '';
+
+            const choices = buildCardChoices(fromRelic);
+            choices.forEach(ch => {
+                const card = document.createElement('div');
+                if (ch.isTreasureBonus) {
+                    card.className = 'upgrade-card';
+                    card.style.setProperty('--card-accent', '#facc15');
+                    card.innerHTML = `
+                        <div class="card-top-bar"></div>
+                        <div class="card-badge-row">
+                            <span class="card-cat-pill">秘宝報酬</span>
+                            <span class="card-lv-pill">MAX</span>
+                        </div>
+                        <div class="card-icon-medal">${CARD_SVGS.crit}</div>
+                        <div class="card-name">黄金の海賊財宝</div>
+                        <div class="card-desc">船体HPを全回復し、ボーナススコア +1,500 を獲得する</div>
+                    `;
+                    card.addEventListener('click', () => {
+                        sound.unlock();
+                        sound.heal();
+                        player.hp = player.maxHp;
+                        score += 1500;
+                        closeLevelUpModal();
+                    });
+                } else if (ch.isEvo) {
+                    const e = ch.data;
+                    const reqNames = e.req.map(id => `${UPGRADE_MAP[id].name} Lv.10`).join(' ・ ');
+                    card.className = 'upgrade-card evo-card';
+                    card.style.setProperty('--card-accent', e.color);
+                    card.innerHTML = `
+                        <div class="card-top-bar"></div>
+                        <div class="card-badge-row">
+                            <span class="card-cat-pill">武器進化</span>
+                            <span class="card-lv-pill" style="color:#fde047;">覚醒</span>
+                        </div>
+                        <div class="card-icon-medal">${CARD_SVGS[e.id]}</div>
+                        <div class="card-name" style="color:#fde047;">${e.name}</div>
+                        <div class="card-desc">${e.desc}</div>
+                        <div class="card-evo-hint">進化条件達成: ${reqNames}</div>
+                    `;
+                    card.addEventListener('click', () => {
+                        sound.unlock();
+                        player.evos[e.id] = true;
+                        triggerEvolutionAwakening(e);
+                        closeLevelUpModal();
+                    });
+                } else {
+                    const u = ch.data;
+                    const nextLv = player.skills[u.id] + 1;
+                    card.className = 'upgrade-card';
+                    card.style.setProperty('--card-accent', u.color);
+
+                    let evoHint = '';
+                    if (u.evo) {
+                        const ev = EVO_MAP[u.evo];
+                        const cur = player.skills[u.id];
+                        const c = nextLv >= 10 ? '#4ade80' : '#fde68a';
+                        evoHint = `<div class="card-evo-hint">進化先（単体Lv.10で覚醒）: ${ev.name}<br><span style="color:${c};">現在 Lv.${cur} → Lv.${nextLv} / 10</span></div>`;
+                    }
+
+                    card.innerHTML = `
+                        <div class="card-top-bar"></div>
+                        <div class="card-badge-row">
+                            <span class="card-cat-pill">${u.cat}</span>
+                            <span class="card-lv-pill">Lv.${nextLv} / ${u.maxLv}</span>
+                        </div>
+                        <div class="card-icon-medal">${CARD_SVGS[u.id]}</div>
+                        <div class="card-name">${u.name}</div>
+                        <div class="card-desc">${u.desc}</div>
+                        ${evoHint}
+                    `;
+                    card.addEventListener('click', () => {
+                        sound.unlock();
+                        applyUpgrade(u.id);
+                        closeLevelUpModal();
+                    });
+                }
+                levelupCards.appendChild(card);
+            });
+
+            levelupModal.classList.remove('hidden');
+        }
+
+        function closeLevelUpModal() {
+            levelupModal.classList.add('hidden');
+            gameState = 'playing';
+            updateHud();
+        }
+
+        function applyUpgrade(id) {
+            player.skills[id] = Math.min(10, player.skills[id] + 1);
+            if (id === 'hull') {
+                player.maxHp += 40;
+                player.hp = Math.min(player.maxHp, player.hp + 40);
+                sound.heal();
+            } else {
+                sound.bell();
+            }
+        }
+
+        function triggerEvolutionAwakening(evo) {
+            sound.evolve();
+            slowMoTimer = 0.35;
+            shakeTimer = 0.38;
+            shakePower = 11;
+            showBanner(`武器進化覚醒 — 【${evo.name}】`, 3.8);
+
+            // 周囲の敵弾消去＆敵艦ノックバック
+            enemyBullets = [];
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.dead) continue;
+                const d = hypot(e.x - player.x, e.y - player.y);
+                if (d < 420 && d > 0.01) {
+                    const push = (420 - d) * 1.1;
+                    e.x = clamp(e.x + ((e.x - player.x) / d) * push, WORLD_MARGIN, WORLD_W - WORLD_MARGIN);
+                    e.y = clamp(e.y + ((e.y - player.y) / d) * push, WORLD_MARGIN, WORLD_H - WORLD_MARGIN);
+                    damageEnemy(e, 65, true);
+                }
+            }
+
+            evoAwakenEffects.push({
+                x: player.x,
+                y: player.y,
+                color: evo.color,
+                life: 0.95,
+                maxLife: 0.95
+            });
+
+            for (let i = 0; i < 42; i++) {
+                const a = (i / 42) * Math.PI * 2;
+                const spd = rand(120, 340);
+                addParticle(player.x, player.y, Math.cos(a) * spd, Math.sin(a) * spd, rand(4, 8), i % 2 === 0 ? '#fde047' : evo.color, rand(0.5, 0.9));
+            }
+        }
+
+        function openPauseModal() {
+            if (gameState !== 'playing') return;
+            gameState = 'paused';
+            joy.active = false;
+            joy.dx = 0;
+            joy.dy = 0;
+            pauseEvoList.innerHTML = '';
+
+            EVOLUTIONS.forEach(ev => {
+                const unlocked = player.evos[ev.id];
+                const reqId = ev.req[0];
+                const reqU = UPGRADE_MAP[reqId];
+                const curLv = player.skills[reqId];
+                const item = document.createElement('div');
+                item.className = 'evo-recipe-item';
+                item.style.borderColor = unlocked ? '#4ade80' : 'rgba(212, 175, 55, 0.35)';
+                item.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-weight:900;color:${unlocked ? '#4ade80' : '#fef3c7'};margin-bottom:4px;">
+                        <span>${ev.name}</span>
+                        <span>${unlocked ? '覚醒済み' : `${reqU.name} Lv.${curLv}/10`}</span>
+                    </div>
+                    <div style="color:#cbd5e1;font-size:11px;line-height:1.35;">${ev.desc}</div>
+                `;
+                pauseEvoList.appendChild(item);
+            });
+
+            pauseModal.classList.remove('hidden');
+        }
+
+        hudPauseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.unlock();
+            openPauseModal();
+        });
+        resumeBtn.addEventListener('click', () => {
+            sound.unlock();
+            pauseModal.classList.add('hidden');
+            gameState = 'playing';
+        });
+        restartPauseBtn.addEventListener('click', () => {
+            sound.unlock();
+            resetGame();
+        });
+
+        startBtn.addEventListener('click', () => {
+            sound.unlock();
+            sound.cannon(1.1);
+            sound.bell();
+            resetGame();
+        });
+        retryBtn.addEventListener('click', () => {
+            sound.unlock();
+            sound.cannon(1.1);
+            sound.bell();
+            resetGame();
+        });
+
+        function openGameOverModal() {
+            gameState = 'gameover';
+            joy.active = false;
+            joy.dx = 0;
+            joy.dy = 0;
+            warningVignette.classList.add('hidden');
+            const m = Math.floor(elapsed / 60);
+            const s = String(Math.floor(elapsed % 60)).padStart(2, '0');
+            const evoCount = Object.values(player.evos).filter(Boolean).length;
+            resultStats.innerHTML = `
+                <div class="result-stat-card"><div style="font-size:11px;color:#94a3b8;">生存時間</div><div style="font-size:20px;font-weight:900;color:#fef3c7;">${m}:${s}</div></div>
+                <div class="result-stat-card"><div style="font-size:11px;color:#94a3b8;">撃破艦数</div><div style="font-size:20px;font-weight:900;color:#fca5a5;">${kills} 隻</div></div>
+                <div class="result-stat-card"><div style="font-size:11px;color:#94a3b8;">到達レベル</div><div style="font-size:20px;font-weight:900;color:#38bdf8;">Lv.${player.lv}</div></div>
+                <div class="result-stat-card"><div style="font-size:11px;color:#94a3b8;">総合スコア（覚醒 ${evoCount}種）</div><div style="font-size:20px;font-weight:900;color:#facc15;">${score.toLocaleString()}</div></div>
+            `;
+            gameoverModal.classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 9. 入力イベント（Pointer Events + Keyboard）
+        // ==========================================
+        canvas.addEventListener('pointerdown', (e) => {
+            sound.unlock();
+            if (gameState !== 'playing') return;
+            if (joy.active) return;
+            joy.active = true;
+            joy.pointerId = e.pointerId;
+            joy.startX = e.clientX;
+            joy.startY = e.clientY;
+            joy.curX = e.clientX;
+            joy.curY = e.clientY;
+            joy.dx = 0;
+            joy.dy = 0;
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!joy.active || e.pointerId !== joy.pointerId) return;
+            joy.curX = e.clientX;
+            joy.curY = e.clientY;
+            const rawX = joy.curX - joy.startX;
+            const rawY = joy.curY - joy.startY;
+            const dist = hypot(rawX, rawY);
+            if (dist < 6) {
+                joy.dx = 0;
+                joy.dy = 0;
+            } else {
+                const clamped = Math.min(dist, joy.maxR);
+                const norm = clamped / joy.maxR;
+                joy.dx = (rawX / dist) * norm;
+                joy.dy = (rawY / dist) * norm;
+            }
+        });
+
+        function releaseJoystick(e) {
+            if (!joy.active) return;
+            if (e && e.pointerId !== undefined && e.pointerId !== joy.pointerId) return;
+            joy.active = false;
+            joy.pointerId = null;
+            joy.dx = 0;
+            joy.dy = 0;
+        }
+        canvas.addEventListener('pointerup', releaseJoystick);
+        canvas.addEventListener('pointercancel', releaseJoystick);
+
+        window.addEventListener('keydown', (e) => {
+            sound.unlock();
+            keys[e.code] = true;
+            if (e.code === 'Escape' && gameState === 'playing') openPauseModal();
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // ==========================================
+        // 10. 敵艦・ボス・クラーケン生成と統一撃破処理
+        // ==========================================
+        const SPECIAL_TYPES = ['mortar', 'grappler', 'shield_flagship', 'ghost'];
+
+        function hasMajorBossAlive() {
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (!e.dead && e.hp > 0 && (e.type === 'boss' || e.type === 'kraken_head')) return true;
+            }
+            return false;
+        }
+
+        function getSpecialCounts() {
+            const counts = { mortar: 0, grappler: 0, shield_flagship: 0, ghost: 0, total: 0 };
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (!e.dead && e.hp > 0 && counts[e.type] !== undefined) {
+                    counts[e.type]++;
+                    counts.total++;
+                }
+            }
+            return counts;
+        }
+
+        function findSafeSpawnPos(minDist = 460, maxDist = 720) {
+            for (let t = 0; t < 24; t++) {
+                const a = rand(0, Math.PI * 2);
+                const d = rand(minDist, maxDist);
+                const x = clamp(player.x + Math.cos(a) * d, WORLD_MARGIN + 30, WORLD_W - WORLD_MARGIN - 30);
+                const y = clamp(player.y + Math.sin(a) * d, WORLD_MARGIN + 30, WORLD_H - WORLD_MARGIN - 30);
+                if (hypot(x - player.x, y - player.y) < 340) continue;
+                const hitReef = reefs.some(rf => hypot(x - rf.x, y - rf.y) < rf.r + 36);
+                if (!hitReef) return { x, y };
+            }
+            return {
+                x: clamp(player.x + 520, WORLD_MARGIN + 40, WORLD_W - WORLD_MARGIN - 40),
+                y: clamp(player.y, WORLD_MARGIN + 40, WORLD_H - WORLD_MARGIN - 40)
+            };
+        }
+
+        function spawnEnemy(forcedType = null) {
+            let type = forcedType;
+            const scale = 1 + elapsed / 160;
+
+            if (!type) {
+                const sp = getSpecialCounts();
+                if (elapsed > 35 && sp.total < 2 && Math.random() < 0.14) {
+                    const candidates = SPECIAL_TYPES.filter(st => {
+                        if (sp[st] >= 1) return false;
+                        if (st === 'ghost' && weather !== 'fog' && elapsed < 110) return false;
+                        return true;
+                    });
+                    if (candidates.length > 0) {
+                        type = candidates[randInt(0, candidates.length - 1)];
+                    }
+                }
+                if (!type) {
+                    const r = Math.random();
+                    if (elapsed > 50 && r < 0.28) type = 'frigate';
+                    else if (elapsed > 25 && r < 0.5) type = 'fireship';
+                    else type = 'sloop';
+                }
+            }
+
+            if ((type === 'boss' || type === 'kraken_head') && hasMajorBossAlive()) return null;
+
+            const pos = findSafeSpawnPos(type === 'treasure' ? 380 : 480, 740);
+            const base = {
+                type,
+                x: pos.x,
+                y: pos.y,
+                vx: 0,
+                vy: 0,
+                angle: Math.atan2(player.y - pos.y, player.x - pos.x),
+                hp: 32,
+                maxHp: 32,
+                speed: 78,
+                r: 18,
+                xp: 12,
+                dmg: 14,
+                dead: false,
+                hitFlash: 0,
+                burnTimer: 0,
+                burnDps: 0,
+                slowTimer: 0,
+                stunTimer: 0,
+                fireCd: rand(1.2, 2.4),
+                telegraphTimer: 0,
+                beamAngles: [],
+                isBoss: false,
+                phase2: false,
+                shielded: false,
+                slamState: 0,
+                slamCd: 1.5,
+                slamAngle: 0,
+                slamAnim: 0,
+                parent: null,
+                orbitAngle: 0,
+                orbitRadius: 96
+            };
+
+            if (type === 'sloop') {
+                base.hp = base.maxHp = Math.round(30 * scale);
+                base.speed = 86; base.r = 16; base.xp = 11; base.dmg = 12;
+            } else if (type === 'frigate') {
+                base.hp = base.maxHp = Math.round(78 * scale);
+                base.speed = 64; base.r = 22; base.xp = 24; base.dmg = 18;
+            } else if (type === 'fireship') {
+                base.hp = base.maxHp = Math.round(26 * scale);
+                base.speed = 122; base.r = 15; base.xp = 15; base.dmg = 24;
+            } else if (type === 'mortar') {
+                base.hp = base.maxHp = Math.round(85 * scale);
+                base.speed = 50; base.r = 22; base.xp = 32; base.dmg = 22; base.fireCd = 2.6;
+            } else if (type === 'grappler') {
+                base.hp = base.maxHp = Math.round(75 * scale);
+                base.speed = 92; base.r = 20; base.xp = 30; base.dmg = 16; base.grappleActive = false;
+            } else if (type === 'shield_flagship') {
+                base.hp = base.maxHp = Math.round(135 * scale);
+                base.speed = 54; base.r = 25; base.xp = 42; base.dmg = 18;
+            } else if (type === 'ghost') {
+                base.hp = base.maxHp = Math.round(68 * scale);
+                base.speed = 84; base.r = 19; base.xp = 28; base.dmg = 20;
+            } else if (type === 'boss') {
+                base.hp = base.maxHp = Math.round(1860 * (1 + elapsed / 240));
+                base.speed = 46; base.r = 44; base.xp = 220; base.dmg = 32; base.isBoss = true; base.fireCd = 2.5;
+                bossHpDelayVal = base.maxHp;
+                sound.bossHorn();
+                triggerWarning(2.6);
+                showBanner('警告 — 重装ガレオン旗艦が接近中！', 3.5);
+            } else if (type === 'treasure') {
+                base.hp = base.maxHp = Math.round(960 * (1 + elapsed / 240));
+                base.speed = 118; base.r = 28; base.xp = 80; base.dmg = 0; base.orbitAngle = rand(0, Math.PI * 2);
+            } else if (type === 'kraken_head') {
+                base.hp = base.maxHp = Math.round(1450 * (1 + elapsed / 280));
+                base.speed = 56; base.r = 48; base.xp = 180; base.dmg = 34; base.isBoss = true; base.fireCd = 1.65;
+                bossHpDelayVal = base.maxHp;
+                sound.bossHorn();
+            } else if (type === 'kraken_tentacle') {
+                base.hp = base.maxHp = Math.round(340 * (1 + elapsed / 280));
+                base.speed = 0; base.r = 25; base.xp = 35; base.dmg = 30; base.slamCd = rand(1.4, 2.2);
+            }
+
+            enemies.push(base);
+            return base;
+        }
+
+        function damageEnemy(e, rawDmg, isCrit = false) {
+            if (!e || e.dead || e.hp <= 0) return;
+            let dmg = rawDmg;
+            if (e.shielded && e.type !== 'shield_flagship') dmg *= 0.35;
+            dmg = Math.max(1, Math.round(dmg));
+            e.hp -= dmg;
+            e.hitFlash = 0.09;
+
+            addFloatingText(
+                e.x + rand(-10, 10),
+                e.y - e.r - 6,
+                isCrit ? `${dmg}!` : `${dmg}`,
+                isCrit ? '#fde047' : '#f8fafc',
+                isCrit ? 16 : 12
+            );
+
+            if (e.hp <= 0) {
+                destroyEnemy(e);
+            }
+        }
+
+        function destroyEnemy(e) {
+            if (e.dead) return;
+            e.dead = true;
+            e.hp = 0;
+            kills++;
+            killCombo++;
+            comboTimer = 1.6;
+            score += e.xp * 10;
+            sound.kill(killCombo);
+
+            // 爆発パーティクル
+            const count = e.isBoss ? 48 : 16;
+            for (let i = 0; i < count; i++) {
+                const a = rand(0, Math.PI * 2);
+                const spd = rand(40, e.isBoss ? 260 : 145);
+                const col = e.type.startsWith('kraken') ? (i % 2 ? '#c084fc' : '#38bdf8') : (i % 2 ? '#f97316' : '#fde047');
+                addParticle(e.x, e.y, Math.cos(a) * spd, Math.sin(a) * spd, rand(3, e.isBoss ? 8 : 5), col, rand(0.35, 0.8));
+            }
+
+            // 経験値ジェムドロップ
+            const gemCount = e.isBoss ? 14 : (e.type === 'treasure' ? 8 : 1);
+            const perXp = Math.max(4, Math.round(e.xp / gemCount));
+            for (let g = 0; g < gemCount; g++) {
+                drops.push({
+                    type: 'xp',
+                    x: e.x + rand(-18, 18),
+                    y: e.y + rand(-18, 18),
+                    val: perXp,
+                    r: 7,
+                    phase: rand(0, Math.PI * 2)
+                });
+            }
+
+            // 特殊ドロップ
+            if (e.type === 'treasure') {
+                drops.push({ type: 'relic', x: e.x, y: e.y, r: 16, phase: 0 });
+                showBanner('黄金の財宝船を撃沈！進化の秘宝が出現！', 3.4);
+                mission = null;
+                missionBadge.classList.add('hidden');
+            } else if (e.type === 'boss') {
+                slowMoTimer = 0.25;
+                shakeTimer = 0.4;
+                shakePower = 12;
+                bossHpContainer.classList.add('hidden');
+                showBanner('重装ガレオン旗艦を撃破！', 3.4);
+                if (Math.random() < 0.1) drops.push({ type: 'heal', x: e.x, y: e.y, r: 13, phase: 0 });
+            } else if (e.type === 'kraken_head') {
+                slowMoTimer = 0.25;
+                shakeTimer = 0.4;
+                shakePower = 12;
+                bossHpContainer.classList.add('hidden');
+                showBanner('深海のクラーケンを討伐！', 3.4);
+                mission = null;
+                missionBadge.classList.add('hidden');
+                // 残存する触手を連鎖撃破
+                for (let k = enemies.length - 1; k >= 0; k--) {
+                    const t = enemies[k];
+                    if (!t.dead && t.type === 'kraken_tentacle' && t.parent === e) {
+                        destroyEnemy(t);
+                    }
+                }
+            } else {
+                // 通常敵：回復薬 1%、ラム酒樽 0.25%
+                if (Math.random() < 0.01) {
+                    drops.push({ type: 'heal', x: e.x, y: e.y, r: 13, phase: 0 });
+                } else if (Math.random() < 0.0025) {
+                    drops.push({ type: 'rum', x: e.x, y: e.y, r: 13, phase: 0 });
+                }
+            }
+        }
+
+        function damagePlayer(amount) {
+            if (player.invuln > 0 || feverTimer > 0 || gameState !== 'playing') return;
+            const red = 1 - player.skills.armor * 0.05;
+            const finalDmg = Math.max(1, Math.round(amount * red));
+            player.hp = Math.max(0, player.hp - finalDmg);
+            player.invuln = 0.55;
+            shakeTimer = 0.2;
+            shakePower = 7;
+            sound.hitPlayer();
+            addFloatingText(player.x, player.y - 28, `-${finalDmg}`, '#f87171', 16);
+
+            if (player.hp <= 0) {
+                openGameOverModal();
+            }
+        }
+
+        // ==========================================
+        // 11. 動的ウェザー＆突発ミニミッション
+        // ==========================================
+        function cycleWeather() {
+            const order = ['clear', 'storm', 'fog', 'volcano'];
+            const idx = order.indexOf(weather);
+            weather = order[(idx + 1) % order.length];
+            weatherTimer = 45;
+            weatherEventTimer = 1.6;
+
+            const names = {
+                clear: '海域天候：凪の晴天',
+                storm: '海域天候：暴風雨 — 強い海流と落雷に警戒！',
+                fog: '海域天候：濃霧の幽霊海域 — 視界低下・幽霊船出現',
+                volcano: '海域天候：海底火山の噴火 — 溶岩間欠泉と火薬樽に注意！'
+            };
+            showBanner(names[weather], 3.4);
+        }
+
+        function startMission(forcedType = null) {
+            const types = ['treasure', 'salvage'];
+            if (!hasMajorBossAlive()) types.push('kraken');
+            const mType = forcedType || types[randInt(0, types.length - 1)];
+
+            if (mType === 'treasure') {
+                const tr = spawnEnemy('treasure');
+                if (!tr) return;
+                mission = { type: 'treasure', timer: 32, maxTimer: 32, target: tr };
+                showBanner('突発任務 — 黄金の財宝船を逃走前に沈めろ！', 3.4);
+            } else if (mType === 'salvage') {
+                let sx = clamp(player.x + rand(-360, 360), 340, WORLD_W - 340);
+                let sy = clamp(player.y + rand(-360, 360), 340, WORLD_H - 340);
+                mission = { type: 'salvage', timer: 24, maxTimer: 24, x: sx, y: sy, r: 199, progress: 0 };
+                showBanner('突発任務 — 海底サルベージ円の海域を8秒間確保せよ！', 3.4);
+            } else if (mType === 'kraken') {
+                if (hasMajorBossAlive()) return;
+                const head = spawnEnemy('kraken_head');
+                if (!head) return;
+                for (let i = 0; i < 4; i++) {
+                    const ang = (i / 4) * Math.PI * 2 + 0.4;
+                    const ten = spawnEnemy('kraken_tentacle');
+                    if (ten) {
+                        ten.parent = head;
+                        ten.orbitAngle = ang;
+                        ten.orbitRadius = 96;
+                        ten.x = clamp(head.x + Math.cos(ang) * 96, WORLD_MARGIN + 20, WORLD_W - WORLD_MARGIN - 20);
+                        ten.y = clamp(head.y + Math.sin(ang) * 96, WORLD_MARGIN + 20, WORLD_H - WORLD_MARGIN - 20);
+                    }
+                }
+                mission = { type: 'kraken', head };
+                triggerWarning(2.4);
+                showBanner('警告 — 深海のクラーケンが浮上！本体と触手を討伐せよ！', 3.6);
+            }
+        }
+
+        // ==========================================
+        // 12. 自動照準（視線判定）＆主砲・副兵装発射
+        // ==========================================
+        function getPlayerRange() {
+            return 340 * (1 + player.skills.range * 0.1);
+        }
+
+        function findBestTarget(maxRange) {
+            let best = null;
+            let bestScore = Infinity;
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (e.dead || e.hp <= 0) continue;
+                const d = hypot(e.x - player.x, e.y - player.y);
+                if (d > maxRange + e.r) continue;
+                if (lineBlockedByReef(player.x, player.y, e.x, e.y)) continue;
+                const prio = e.isBoss ? d * 0.72 : (e.type === 'treasure' ? d * 0.8 : d);
+                if (prio < bestScore) {
+                    bestScore = prio;
+                    best = e;
+                }
+            }
+            return best;
+        }
+
+        function firePrimaryWeapons(target) {
+            const aimAngle = Math.atan2(target.y - player.y, target.x - player.x);
+            player.turretAngle = aimAngle;
+            player.recoil = 7;
+
+            // 進化：竜の吐息（連続火炎ブレス）
+            if (player.evos.evo_dragon) {
+                sound.dragonBreath();
+                const breathDist = getPlayerRange() * 0.85;
+                const clipped = clipRayToReefs(player.x, player.y, aimAngle, breathDist);
+                const endX = clipped.x;
+                const endY = clipped.y;
+                const dmg = (14 + player.skills.damage * 4.5 + player.skills.fire * 4) * (feverTimer > 0 ? 1.45 : 1);
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i];
+                    if (e.dead || e.hp <= 0) continue;
+                    if (segHitsCircle(player.x, player.y, endX, endY, e.x, e.y, e.r + 22)) {
+                        damageEnemy(e, dmg, false);
+                        if (!e.dead) {
+                            e.burnTimer = 3.2;
+                            e.burnDps = 14 + player.skills.fire * 6;
+                        }
+                    }
+                }
+                for (let p = 0; p < 8; p++) {
+                    const t = rand(0.1, 1);
+                    const spread = rand(-18, 18) * t;
+                    const px = player.x + (endX - player.x) * t - Math.sin(aimAngle) * spread;
+                    const py = player.y + (endY - player.y) * t + Math.cos(aimAngle) * spread;
+                    addParticle(px, py, Math.cos(aimAngle) * 120, Math.sin(aimAngle) * 120, rand(5, 11), p % 2 ? '#f97316' : '#fde047', 0.22);
+                }
+                return;
+            }
+
+            // 通常主砲・徹甲爆砕嵐
+            const count = 1 + Math.floor(player.skills.multishot / 2);
+            const spreadStep = 0.11;
+            const baseDmg = (22 + player.skills.multishot * 3) * (1 + player.skills.damage * 0.18) * (feverTimer > 0 ? 1.4 : 1);
+            const spd = 490 * (1 + player.skills.range * 0.12);
+            const life = (getPlayerRange() * 1.15) / spd;
+            const critChance = 0.05 + player.skills.crit * 0.06;
+            const critMult = 1.6 + player.skills.crit * 0.12;
+            const pierceCount = player.evos.evo_ironstorm ? (3 + player.skills.pierce) : player.skills.pierce;
+
+            sound.cannon(1 + player.skills.damage * 0.03 + (player.evos.evo_ironstorm ? 0.2 : 0));
+
+            for (let s = 0; s < count; s++) {
+                const offset = (s - (count - 1) / 2) * spreadStep;
+                const a = aimAngle + offset;
+                const isCrit = Math.random() < critChance;
+                bullets.push({
+                    x: player.x + Math.cos(a) * 20,
+                    y: player.y + Math.sin(a) * 20,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    r: (5.2 + player.skills.damage * 0.35) * (player.evos.evo_ironstorm ? 1.25 : 1),
+                    dmg: Math.round(baseDmg * (isCrit ? critMult : 1)),
+                    isCrit,
+                    life,
+                    pierceLeft: pierceCount,
+                    hitSet: new Set(),
+                    isFlame: player.skills.fire > 0,
+                    isIronStorm: !!player.evos.evo_ironstorm,
+                    isTorpedo: false
+                });
+            }
+        }
+
+        function triggerExplosion(x, y, radius, dmg, color = '#f97316') {
+            for (let p = 0; p < 16; p++) {
+                const a = rand(0, Math.PI * 2);
+                const spd = rand(35, radius * 2.4);
+                addParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, rand(3, 7), p % 2 ? color : '#fde047', rand(0.25, 0.5));
+            }
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (!e.dead && e.hp > 0 && hypot(e.x - x, e.y - y) <= radius + e.r) {
+                    damageEnemy(e, dmg, false);
+                }
+            }
+        }
+
+        // ==========================================
+        // 13. メインゲーム更新ループ
+        // ==========================================
+        function updateGame(rawDt) {
+            if (gameState !== 'playing') return;
+            const dt = slowMoTimer > 0 ? rawDt * 0.32 : rawDt;
+            if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - rawDt);
+            if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - rawDt);
+
+            elapsed += dt;
+
+            if (bannerTimer > 0) {
+                bannerTimer -= rawDt;
+                if (bannerTimer <= 0) bannerBox.classList.add('hidden');
+            }
+            if (warningTimer > 0) {
+                warningTimer -= rawDt;
+                if (warningTimer <= 0) warningVignette.classList.add('hidden');
+            }
+            if (comboTimer > 0) {
+                comboTimer -= dt;
+                if (comboTimer <= 0) killCombo = 0;
+            }
+
+            // フィーバー状態
+            if (feverTimer > 0) {
+                feverTimer = Math.max(0, feverTimer - dt);
+                sound.updateShanty(rawDt);
+                feverBadge.classList.remove('hidden');
+                feverBadge.innerHTML = `${SVG.fever}<span>ラム酒フィーバー残り ${feverTimer.toFixed(1)}s</span>`;
+                if (feverTimer <= 0) feverBadge.classList.add('hidden');
+            }
+
+            // 天候サイクル（45秒ごと）
+            weatherTimer -= dt;
+            if (weatherTimer <= 0) cycleWeather();
+
+            weatherEventTimer -= dt;
+            if (weather === 'storm' && weatherEventTimer <= 0) {
+                weatherEventTimer = rand(2.4, 3.8);
+                sound.thunderCharge();
+                const lx = clamp(player.x + rand(-340, 340), WORLD_MARGIN, WORLD_W - WORLD_MARGIN);
+                const ly = clamp(player.y + rand(-340, 340), WORLD_MARGIN, WORLD_H - WORLD_MARGIN);
+                lightningWarnings.push({ x: lx, y: ly, r: 68, timer: 1.35, maxTimer: 1.35 });
+            } else if (weather === 'volcano' && weatherEventTimer <= 0) {
+                weatherEventTimer = rand(2.8, 4.4);
+                sound.volcanoBubble();
+                const mx = clamp(player.x + rand(-360, 360), WORLD_MARGIN + 40, WORLD_W - WORLD_MARGIN - 40);
+                const my = clamp(player.y + rand(-360, 360), WORLD_MARGIN + 40, WORLD_H - WORLD_MARGIN - 40);
+                magmaWarnings.push({ x: mx, y: my, r: 74, timer: 1.5, maxTimer: 1.5 });
+            }
+
+            // 落雷予兆の解決
+            for (let i = lightningWarnings.length - 1; i >= 0; i--) {
+                const lw = lightningWarnings[i];
+                lw.timer -= dt;
+                if (lw.timer <= 0) {
+                    sound.thunderStrike();
+                    shakeTimer = 0.16;
+                    shakePower = 5;
+                    lightnings.push({ x1: lw.x + rand(-50, 50), y1: lw.y - 520, x2: lw.x, y2: lw.y, life: 0.28, maxLife: 0.28, isBolt: true });
+                    if (hypot(player.x - lw.x, player.y - lw.y) <= lw.r + player.r * 0.7) damagePlayer(22);
+                    for (let k = enemies.length - 1; k >= 0; k--) {
+                        const e = enemies[k];
+                        if (!e.dead && hypot(e.x - lw.x, e.y - lw.y) <= lw.r + e.r) damageEnemy(e, 95, true);
+                    }
+                    lightningWarnings.splice(i, 1);
+                }
+            }
+
+            // マグマ間欠泉予兆の解決
+            for (let i = magmaWarnings.length - 1; i >= 0; i--) {
+                const mw = magmaWarnings[i];
+                mw.timer -= dt;
+                if (mw.timer <= 0) {
+                    sound.volcanoErupt();
+                    lavaPools.push({ x: mw.x, y: mw.y, r: mw.r, life: 7.5, tickCd: 0.4 });
+                    for (let p = 0; p < 20; p++) {
+                        const a = rand(0, Math.PI * 2);
+                        const s = rand(40, 170);
+                        addParticle(mw.x, mw.y, Math.cos(a) * s, Math.sin(a) * s, rand(4, 8), p % 2 ? '#f97316' : '#fde047', 0.55);
+                    }
+                    magmaWarnings.splice(i, 1);
+                }
+            }
+
+            // 溶岩溜まりダメージ
+            for (let i = lavaPools.length - 1; i >= 0; i--) {
+                const lp = lavaPools[i];
+                lp.life -= dt;
+                lp.tickCd -= dt;
+                if (lp.tickCd <= 0) {
+                    lp.tickCd = 0.5;
+                    if (hypot(player.x - lp.x, player.y - lp.y) <= lp.r) damagePlayer(10);
+                    for (let k = enemies.length - 1; k >= 0; k--) {
+                        const e = enemies[k];
+                        if (!e.dead && e.type !== 'treasure' && hypot(e.x - lp.x, e.y - lp.y) <= lp.r) damageEnemy(e, 24, false);
+                    }
+                }
+                if (lp.life <= 0) lavaPools.splice(i, 1);
+            }
+
+            // ボス出現＆鼓動ビート
+            if (!hasMajorBossAlive()) {
+                bossTimer -= dt;
+                if (bossTimer <= 0) {
+                    spawnEnemy('boss');
+                    bossTimer = 76;
+                }
+            } else {
+                const major = enemies.find(e => !e.dead && (e.type === 'boss' || e.type === 'kraken_head'));
+                if (major && feverTimer <= 0) {
+                    bossBeatTimer -= rawDt;
+                    if (bossBeatTimer <= 0) {
+                        sound.bossBeat();
+                        bossBeatTimer = major.hp <= major.maxHp * 0.5 ? 0.52 : 0.78;
+                    }
+                }
+            }
+
+            // 突発ミニミッション管理
+            if (!mission) {
+                missionCooldown -= dt;
+                if (missionCooldown <= 0) {
+                    startMission();
+                    missionCooldown = 34;
+                }
+                missionBadge.classList.add('hidden');
+            } else {
+                missionBadge.classList.remove('hidden');
+                if (mission.type === 'treasure') {
+                    mission.timer -= dt;
+                    if (!mission.target || mission.target.dead || mission.target.hp <= 0) {
+                        mission = null;
+                        missionBadge.classList.add('hidden');
+                    } else if (mission.timer <= 0) {
+                        mission.target.dead = true;
+                        mission.target.hp = 0;
+                        showBanner('黄金の財宝船が水平線の彼方へ逃げ切った…', 3.0);
+                        mission = null;
+                        missionBadge.classList.add('hidden');
+                    } else {
+                        missionBadge.innerHTML = `${SVG.trophy}<span>財宝船逃走まで ${mission.timer.toFixed(1)}s</span>`;
+                    }
+                } else if (mission.type === 'salvage') {
+                    mission.timer -= dt;
+                    const inside = hypot(player.x - mission.x, player.y - mission.y) <= mission.r;
+                    if (inside) {
+                        mission.progress = Math.min(8, mission.progress + dt);
+                    }
+                    if (mission.progress >= 8) {
+                        feverTimer = 8.0;
+                        sound.evolve();
+                        showBanner('サルベージ成功！ラム酒フィーバー発動！', 3.2);
+                        mission = null;
+                        missionBadge.classList.add('hidden');
+                    } else if (mission.timer <= 0) {
+                        showBanner('海底サルベージの時間切れ！', 2.6);
+                        mission = null;
+                        missionBadge.classList.add('hidden');
+                    } else {
+                        const pct = Math.floor((mission.progress / 8) * 100);
+                        missionBadge.innerHTML = `${SVG.compass}<span>サルベージ確保 ${pct}%（残 ${mission.timer.toFixed(1)}s）</span>`;
+                    }
+                } else if (mission.type === 'kraken') {
+                    if (!mission.head || mission.head.dead || mission.head.hp <= 0) {
+                        mission = null;
+                        missionBadge.classList.add('hidden');
+                    } else {
+                        const remT = enemies.filter(e => !e.dead && e.type === 'kraken_tentacle').length;
+                        missionBadge.innerHTML = `${SVG.skull}<span>深海のクラーケン討伐中（触手残: ${remT}/4）</span>`;
+                    }
+                }
+            }
+
+            // 後半スケーリング付き敵スポーン（最大62隻＆群れスポーン）
+            const maxConcurrent = elapsed < 90
+                ? Math.round(14 + (elapsed / 90) * 14)
+                : Math.min(62, Math.round(28 + ((elapsed - 90) / 150) * 34));
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0 && enemies.length < maxConcurrent) {
+                const groupSize = elapsed >= 90 ? randInt(2, 4) : 1;
+                for (let g = 0; g < groupSize && enemies.length < maxConcurrent; g++) {
+                    spawnEnemy();
+                }
+                spawnTimer = elapsed >= 90 ? Math.max(0.42, 1.15 - (elapsed - 90) * 0.004) : Math.max(0.95, 1.85 - elapsed * 0.008);
+            }
+
+            // プレイヤー操作＆停船挙動
+            if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+            if (player.recoil > 0) player.recoil = Math.max(0, player.recoil - dt * 28);
+
+            // 船医の自動修復
+            if (player.skills.auto_repair > 0 && player.hp < player.maxHp) {
+                player.repairTimer -= dt;
+                if (player.repairTimer <= 0) {
+                    const lv = player.skills.auto_repair;
+                    player.repairTimer = Math.max(2.0, 5.2 - lv * 0.32);
+                    const healAmt = 6 + lv * 3;
+                    player.hp = Math.min(player.maxHp, player.hp + healAmt);
+                    sound.heal();
+                    addFloatingText(player.x, player.y - 26, `+${healAmt}`, '#4ade80', 14);
+                    for (let p = 0; p < 8; p++) {
+                        addParticle(player.x + rand(-18, 18), player.y + rand(-18, 18), rand(-15, 15), rand(-45, -20), 4, '#4ade80', 0.65, true);
+                    }
+                }
+            }
+
+            let ix = joy.dx;
+            let iy = joy.dy;
+            if (!joy.active) {
+                let kx = 0, ky = 0;
+                if (keys['KeyW'] || keys['ArrowUp']) ky -= 1;
+                if (keys['KeyS'] || keys['ArrowDown']) ky += 1;
+                if (keys['KeyA'] || keys['ArrowLeft']) kx -= 1;
+                if (keys['KeyD'] || keys['ArrowRight']) kx += 1;
+                const kLen = hypot(kx, ky);
+                if (kLen > 0) {
+                    ix = kx / kLen;
+                    iy = ky / kLen;
+                }
+            }
+
+            const inputMag = hypot(ix, iy);
+            const maxSpd = 185 * (1 + player.skills.speed * 0.08) * (feverTimer > 0 ? 1.25 : 1);
+            const turnRate = 5.4 * (1 + player.skills.speed * 0.1);
+
+            if (inputMag > 0.02) {
+                const desiredAngle = Math.atan2(iy, ix);
+                player.angle = lerpAngle(player.angle, desiredAngle, clamp(turnRate * dt, 0, 1));
+                const accel = maxSpd * 3.4 * inputMag;
+                player.vx += Math.cos(player.angle) * accel * dt;
+                player.vy += Math.sin(player.angle) * accel * dt;
+            } else {
+                // 無操作時は水の抵抗で滑らかに完全停船
+                const damp = Math.pow(0.035, dt);
+                player.vx *= damp;
+                player.vy *= damp;
+                if (hypot(player.vx, player.vy) < 2) {
+                    player.vx = 0;
+                    player.vy = 0;
+                }
+            }
+
+            // 暴風雨の海流ドリフト
+            if (weather === 'storm') {
+                player.vx += 24 * dt;
+                player.vy += 12 * dt;
+            }
+
+            // 渦潮の吸引力
+            for (const wp of whirlpools) {
+                wp.rot += 1.6 * dt;
+                const dx = wp.x - player.x;
+                const dy = wp.y - player.y;
+                const d = hypot(dx, dy);
+                if (d < wp.r * 2.1 && d > 1) {
+                    const pull = (1 - d / (wp.r * 2.1)) * 135;
+                    player.vx += (dx / d) * pull * dt;
+                    player.vy += (dy / d) * pull * dt;
+                }
+            }
+
+            const curSpd = hypot(player.vx, player.vy);
+            if (curSpd > maxSpd) {
+                player.vx = (player.vx / curSpd) * maxSpd;
+                player.vy = (player.vy / curSpd) * maxSpd;
+            }
+
+            player.x = clamp(player.x + player.vx * dt, WORLD_MARGIN, WORLD_W - WORLD_MARGIN);
+            player.y = clamp(player.y + player.vy * dt, WORLD_MARGIN, WORLD_H - WORLD_MARGIN);
+
+            // 自船と岩礁の押し出し判定
+            for (const rf of reefs) {
+                const dx = player.x - rf.x;
+                const dy = player.y - rf.y;
+                const d = hypot(dx, dy);
+                const minD = rf.r + player.r;
+                if (d < minD && d > 0.001) {
+                    player.x = rf.x + (dx / d) * minD;
+                    player.y = rf.y + (dy / d) * minD;
+                }
+            }
+
+            // 白波航跡
+            if (curSpd > 28) {
+                player.wakeTimer -= dt;
+                if (player.wakeTimer <= 0) {
+                    player.wakeTimer = 0.07;
+                    if (wakes.length > 150) wakes.shift();
+                    wakes.push({ x: player.x - Math.cos(player.angle) * 18, y: player.y - Math.sin(player.angle) * 18, r: 9, life: 0.65, maxLife: 0.65 });
+                }
+            }
+
+            // 自動照準＆自動発射
+            const range = getPlayerRange();
+            player.targetEnemy = findBestTarget(range);
+            if (player.targetEnemy) {
+                const wantA = Math.atan2(player.targetEnemy.y - player.y, player.targetEnemy.x - player.x);
+                player.turretAngle = lerpAngle(player.turretAngle, wantA, clamp(16 * dt, 0, 1));
+            } else {
+                player.turretAngle = lerpAngle(player.turretAngle, player.angle, clamp(8 * dt, 0, 1));
+            }
+
+            const reloadInterval = (player.evos.evo_dragon ? 0.14 : player.reloadMax * Math.pow(0.925, player.skills.reload)) * (feverTimer > 0 ? 0.55 : 1);
+            player.fireTimer -= dt;
+            if (player.fireTimer <= 0 && player.targetEnemy) {
+                firePrimaryWeapons(player.targetEnemy);
+                player.fireTimer = reloadInterval;
+            }
+
+            // 副兵装：浮遊機雷 / 追尾魚雷
+            if (player.skills.mine > 0 || player.evos.evo_torpedo) {
+                player.mineTimer -= dt;
+                if (player.mineTimer <= 0) {
+                    if (player.evos.evo_torpedo) {
+                        player.mineTimer = Math.max(0.75, 1.8 - player.skills.mine * 0.08);
+                        const t = findBestTarget(range * 1.4);
+                        if (t) {
+                            sound.torpedoFire();
+                            const a = Math.atan2(t.y - player.y, t.x - player.x);
+                            bullets.push({
+                                x: player.x, y: player.y,
+                                vx: Math.cos(a) * 320, vy: Math.sin(a) * 320,
+                                r: 8, dmg: Math.round((55 + player.skills.mine * 14) * (1 + player.skills.damage * 0.15)),
+                                isCrit: false, life: 3.2, pierceLeft: 0, hitSet: new Set(),
+                                isFlame: false, isIronStorm: false, isTorpedo: true
+                            });
+                        }
+                    } else {
+                        player.mineTimer = Math.max(1.4, 3.6 - player.skills.mine * 0.2);
+                        mines.push({
+                            x: player.x - Math.cos(player.angle) * 20,
+                            y: player.y - Math.sin(player.angle) * 20,
+                            r: 12,
+                            blastR: 72 + player.skills.mine * 6,
+                            dmg: Math.round((42 + player.skills.mine * 14) * (1 + player.skills.damage * 0.12)),
+                            life: 14
+                        });
+                    }
+                }
+            }
+
+            // 副兵装：近接ぶどう弾
+            if (player.skills.grapeshot > 0) {
+                player.grapeTimer -= dt;
+                if (player.grapeTimer <= 0) {
+                    const closeT = findBestTarget(195);
+                    if (closeT) {
+                        player.grapeTimer = Math.max(0.7, 1.85 - player.skills.grapeshot * 0.1);
+                        sound.subCannon();
+                        const baseA = Math.atan2(closeT.y - player.y, closeT.x - player.x);
+                        const pellets = 4 + Math.floor(player.skills.grapeshot / 2);
+                        const pDmg = Math.round((12 + player.skills.grapeshot * 4) * (1 + player.skills.damage * 0.15));
+                        for (let p = 0; p < pellets; p++) {
+                            const a = baseA + rand(-0.34, 0.34);
+                            bullets.push({
+                                x: player.x, y: player.y,
+                                vx: Math.cos(a) * 440, vy: Math.sin(a) * 440,
+                                r: 4, dmg: pDmg, isCrit: false, life: 0.46, pierceLeft: 0, hitSet: new Set(),
+                                isFlame: false, isIronStorm: false, isTorpedo: false
+                            });
+                        }
+                    }
+                }
+            }
+
+            // プレイヤー弾更新（岩礁では必ず消滅／爆散し、決して貫通しない）
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.life -= dt;
+                if (b.life <= 0) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                if (b.isTorpedo) {
+                    const ht = findBestTarget(520);
+                    if (ht) {
+                        const wantA = Math.atan2(ht.y - b.y, ht.x - b.x);
+                        const curA = Math.atan2(b.vy, b.vx);
+                        const nextA = lerpAngle(curA, wantA, clamp(7 * dt, 0, 1));
+                        b.vx = Math.cos(nextA) * 340;
+                        b.vy = Math.sin(nextA) * 340;
+                    }
+                    if (Math.random() < 0.5) addParticle(b.x, b.y, rand(-15, 15), rand(-15, 15), 3, '#a5f3fc', 0.25);
+                }
+
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+
+                // 岩礁衝突チェック（完全遮断）
+                let hitWall = false;
+                for (const rf of reefs) {
+                    if (hypot(b.x - rf.x, b.y - rf.y) <= rf.r * 0.94 + b.r) {
+                        hitWall = true;
+                        break;
+                    }
+                }
+                if (hitWall || b.x < WORLD_MARGIN || b.x > WORLD_W - WORLD_MARGIN || b.y < WORLD_MARGIN || b.y > WORLD_H - WORLD_MARGIN) {
+                    if (b.isTorpedo) {
+                        triggerExplosion(b.x, b.y, 88, b.dmg, '#22d3ee');
+                    } else if (player.skills.explosive > 0 || b.isIronStorm) {
+                        triggerExplosion(b.x, b.y, 48 + player.skills.explosive * 6, b.dmg * 0.55);
+                    } else {
+                        for (let p = 0; p < 5; p++) addParticle(b.x, b.y, rand(-60, 60), rand(-60, 60), 2.5, '#cbd5e1', 0.2);
+                    }
+                    bullets.splice(i, 1);
+                    continue;
+                }
+
+                // 敵艦ヒット判定
+                let consumed = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (e.dead || e.hp <= 0 || b.hitSet.has(e)) continue;
+                    if (hypot(b.x - e.x, b.y - e.y) <= e.r + b.r) {
+                        b.hitSet.add(e);
+                        damageEnemy(e, b.dmg, b.isCrit);
+
+                        if (!e.dead && e.hp > 0) {
+                            if (player.skills.fire > 0 || b.isFlame) {
+                                e.burnTimer = 3.0;
+                                e.burnDps = 8 + player.skills.fire * 5;
+                            }
+                            if (player.skills.chain > 0 && e.type !== 'treasure') {
+                                e.slowTimer = 1.6 + player.skills.chain * 0.25;
+                            }
+                        }
+
+                        if (player.skills.shock > 0 || player.evos.evo_thunder) {
+                            const maxC = player.evos.evo_thunder ? 5 : 2;
+                            const rad = player.evos.evo_thunder ? 175 : 105;
+                            let ch = 0;
+                            for (let k = enemies.length - 1; k >= 0; k--) {
+                                const oe = enemies[k];
+                                if (oe !== e && !oe.dead && oe.hp > 0 && hypot(oe.x - e.x, oe.y - e.y) < rad) {
+                                    damageEnemy(oe, b.dmg * (player.evos.evo_thunder ? 0.65 : 0.35), false);
+                                    if (!oe.dead && player.evos.evo_thunder && oe.type !== 'treasure') oe.stunTimer = 0.35;
+                                    lightnings.push({ x1: e.x, y1: e.y, x2: oe.x, y2: oe.y, life: 0.18, maxLife: 0.18, isBolt: false });
+                                    ch++;
+                                    if (ch >= maxC) break;
+                                }
+                            }
+                        }
+
+                        if (b.isTorpedo) {
+                            triggerExplosion(b.x, b.y, 92, b.dmg * 0.85, '#22d3ee');
+                            consumed = true;
+                            break;
+                        }
+
+                        if (player.skills.explosive > 0 || b.isIronStorm) {
+                            triggerExplosion(b.x, b.y, 46 + player.skills.explosive * 6, b.dmg * (b.isIronStorm ? 0.65 : 0.45));
+                        }
+
+                        if (b.pierceLeft > 0) {
+                            b.pierceLeft--;
+                        } else {
+                            consumed = true;
+                            break;
+                        }
+                    }
+                }
+                if (consumed) bullets.splice(i, 1);
+            }
+
+            // 機雷更新
+            for (let i = mines.length - 1; i >= 0; i--) {
+                const m = mines[i];
+                m.life -= dt;
+                if (m.life <= 0) {
+                    mines.splice(i, 1);
+                    continue;
+                }
+                let triggered = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (!e.dead && e.hp > 0 && hypot(e.x - m.x, e.y - m.y) <= e.r + m.r + 14) {
+                        triggered = true;
+                        break;
+                    }
+                }
+                if (triggered) {
+                    sound.cannon(1.15);
+                    triggerExplosion(m.x, m.y, m.blastR, m.dmg, '#fb923c');
+                    mines.splice(i, 1);
+                }
+            }
+
+            // シールド旗艦のオーラ判定リセット
+            const flagships = enemies.filter(e => !e.dead && e.type === 'shield_flagship');
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                e.shielded = flagships.some(fs => fs !== e && hypot(fs.x - e.x, fs.y - e.y) < 170);
+            }
+
+            // 敵艦更新（逆順ループ＆距離デスポーンなし）
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (e.dead || e.hp <= 0) {
+                    enemies.splice(i, 1);
+                    continue;
+                }
+                if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) {
+                    e.x = WORLD_W / 2;
+                    e.y = WORLD_H / 2;
+                }
+                if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+
+                // 燃焼スリップダメージ
+                if (e.burnTimer > 0) {
+                    e.burnTimer -= dt;
+                    e.hp -= e.burnDps * dt;
+                    if (Math.random() < 0.25) addParticle(e.x + rand(-10, 10), e.y + rand(-10, 10), 0, -25, 3.5, '#f97316', 0.3);
+                    if (e.hp <= 0) {
+                        destroyEnemy(e);
+                        enemies.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+                if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
+
+                const spdMult = (e.type !== 'treasure' && e.slowTimer > 0) ? 0.45 : 1;
+                const dx = player.x - e.x;
+                const dy = player.y - e.y;
+                const dist = hypot(dx, dy);
+                const toPlayer = dist > 0.0001 ? Math.atan2(dy, dx) : e.angle;
+
+                if (e.stunTimer > 0 && e.type !== 'treasure') {
+                    e.vx = 0;
+                    e.vy = 0;
+                } else if (e.type === 'treasure') {
+                    e.slowTimer = 0;
+                    let ang = dist < 340 ? Math.atan2(e.y - player.y, e.x - player.x) : e.orbitAngle;
+                    e.orbitAngle += 0.45 * dt;
+                    if (e.x < 280 || e.x > WORLD_W - 280 || e.y < 280 || e.y > WORLD_H - 280) {
+                        ang = Math.atan2(WORLD_H / 2 - e.y, WORLD_W / 2 - e.x);
+                    }
+                    e.angle = lerpAngle(e.angle, ang, clamp(4 * dt, 0, 1));
+                    e.vx = Math.cos(e.angle) * e.speed;
+                    e.vy = Math.sin(e.angle) * e.speed;
+                    if (Math.random() < 0.3) addParticle(e.x + rand(-16, 16), e.y + rand(-16, 16), rand(-15, 15), rand(-15, 15), rand(2, 4), '#fde047', 0.45);
+                } else if (e.type === 'kraken_tentacle') {
+                    if (e.parent && !e.parent.dead && e.parent.hp > 0) {
+                        e.orbitAngle += (e.parent.phase2 ? 0.85 : 0.56) * dt;
+                        const bobR = e.orbitRadius + Math.sin(elapsed * 2.8 + e.orbitAngle * 2) * 12;
+                        const targetX = clamp(e.parent.x + Math.cos(e.orbitAngle) * bobR, WORLD_MARGIN + 20, WORLD_W - WORLD_MARGIN - 20);
+                        const targetY = clamp(e.parent.y + Math.sin(e.orbitAngle) * bobR, WORLD_MARGIN + 20, WORLD_H - WORLD_MARGIN - 20);
+                        e.vx = (targetX - e.x) * 5.2;
+                        e.vy = (targetY - e.y) * 5.2;
+                    } else {
+                        e.vx = 0;
+                        e.vy = 0;
+                    }
+                    e.slamCd -= dt;
+                    if (e.slamAnim > 0) e.slamAnim = Math.max(0, e.slamAnim - dt * 3.0);
+                    if (e.slamState === 0 && e.slamCd <= 0 && dist < 430) {
+                        e.slamState = 1;
+                        e.slamCd = 0.72;
+                        e.slamAngle = toPlayer;
+                    } else if (e.slamState === 1 && e.slamCd <= 0) {
+                        e.slamState = 0;
+                        e.slamCd = rand(1.45, 2.25);
+                        e.slamAnim = 1.0;
+                        sound.krakenSlam();
+                        shakeTimer = 0.24;
+                        shakePower = 7;
+                        const sx = e.x + Math.cos(e.slamAngle) * 132;
+                        const sy = e.y + Math.sin(e.slamAngle) * 132;
+                        waterPlumes.push({ x: sx, y: sy, r: 16, maxR: 72, life: 0.55, maxLife: 0.55 });
+                        for (let p = 0; p < 22; p++) {
+                            const pa = rand(0, Math.PI * 2);
+                            const ps = rand(50, 220);
+                            addParticle(sx, sy, Math.cos(pa) * ps, Math.sin(pa) * ps - 40, rand(3, 7), p % 2 ? '#e0f2fe' : '#a855f7', rand(0.35, 0.7));
+                        }
+                        if (segHitsCircle(e.x, e.y, sx, sy, player.x, player.y, player.r + 25)) damagePlayer(28);
+                        for (let w = -1; w <= 1; w++) {
+                            const wa = e.slamAngle + w * 0.22;
+                            enemyBullets.push({
+                                x: sx, y: sy,
+                                vx: Math.cos(wa) * 290, vy: Math.sin(wa) * 290,
+                                r: 7.5, dmg: 20, life: 2.0, isInk: true
+                            });
+                        }
+                    }
+                } else {
+                    const keepDist = e.type === 'mortar' ? 310 : (e.type === 'boss' ? 230 : 0);
+                    let moveAngle = toPlayer;
+                    if (keepDist > 0 && dist < keepDist) moveAngle = toPlayer + Math.PI;
+                    e.angle = lerpAngle(e.angle, moveAngle, clamp(3.5 * dt, 0, 1));
+                    e.vx = Math.cos(e.angle) * e.speed * spdMult;
+                    e.vy = Math.sin(e.angle) * e.speed * spdMult;
+                }
+
+                // 鉤縄突撃船の引き寄せ
+                if (e.type === 'grappler' && !e.dead && dist < 210 && dist > 36 && e.stunTimer <= 0) {
+                    e.grappleActive = true;
+                    player.vx -= Math.cos(toPlayer) * 115 * dt;
+                    player.vy -= Math.sin(toPlayer) * 115 * dt;
+                } else {
+                    e.grappleActive = false;
+                }
+
+                e.x = clamp(e.x + e.vx * dt, WORLD_MARGIN, WORLD_W - WORLD_MARGIN);
+                e.y = clamp(e.y + e.vy * dt, WORLD_MARGIN, WORLD_H - WORLD_MARGIN);
+
+                // 岩礁衝突（幽霊船はすり抜け）
+                if (e.type !== 'ghost' && e.type !== 'kraken_tentacle') {
+                    for (const rf of reefs) {
+                        const rdx = e.x - rf.x;
+                        const rdy = e.y - rf.y;
+                        const rd = hypot(rdx, rdy);
+                        const minD = rf.r + e.r;
+                        if (rd < minD && rd > 0.001) {
+                            e.x = rf.x + (rdx / rd) * minD;
+                            e.y = rf.y + (rdy / rd) * minD;
+                        }
+                    }
+                }
+
+                // 自船との接触判定
+                if (hypot(e.x - player.x, e.y - player.y) < e.r + player.r) {
+                    if (feverTimer > 0 && !e.isBoss && e.type !== 'treasure') {
+                        destroyEnemy(e);
+                        enemies.splice(i, 1);
+                        continue;
+                    } else if (e.dmg > 0) {
+                        damagePlayer(e.dmg);
+                        if (e.type === 'fireship') {
+                            destroyEnemy(e);
+                            enemies.splice(i, 1);
+                            continue;
+                        }
+                    }
+                }
+
+                // 敵艦砲撃ロジック
+                if (e.type === 'sloop' || e.type === 'frigate') {
+                    e.fireCd -= dt;
+                    if (e.fireCd <= 0 && dist < 440 && !lineBlockedByReef(e.x, e.y, player.x, player.y)) {
+                        e.fireCd = e.type === 'frigate' ? 2.6 : 3.2;
+                        const shots = e.type === 'frigate' ? [-0.14, 0.14] : [0];
+                        for (const off of shots) {
+                            const a = toPlayer + off;
+                            enemyBullets.push({ x: e.x, y: e.y, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 5.5, dmg: 14, life: 2.3, isInk: false });
+                        }
+                    }
+                } else if (e.type === 'mortar') {
+                    e.fireCd -= dt;
+                    if (e.fireCd <= 0 && dist < 520) {
+                        e.fireCd = 3.4;
+                        lightningWarnings.push({ x: player.x + player.vx * 0.4, y: player.y + player.vy * 0.4, r: 52, timer: 1.4, maxTimer: 1.4 });
+                    }
+                } else if (e.type === 'boss') {
+                    e.phase2 = e.hp <= e.maxHp * 0.5;
+                    if (e.telegraphTimer > 0) {
+                        e.telegraphTimer -= dt;
+                        // 発射0.18秒前まではプレイヤーを追尾し、3方向それぞれの角度を更新
+                        if (e.telegraphTimer > 0.18) {
+                            e.beamAngles = [toPlayer - 0.28, toPlayer, toPlayer + 0.28];
+                        }
+                        if (e.telegraphTimer <= 0) {
+                            sound.cannon(1.3);
+                            const spd = e.phase2 ? 340 : 290;
+                            for (const ba of e.beamAngles) {
+                                enemyBullets.push({
+                                    x: e.x + Math.cos(ba) * e.r,
+                                    y: e.y + Math.sin(ba) * e.r,
+                                    vx: Math.cos(ba) * spd,
+                                    vy: Math.sin(ba) * spd,
+                                    r: 8.5,
+                                    dmg: 26,
+                                    life: 2.6,
+                                    isInk: false
+                                });
+                            }
+                            e.beamAngles = [];
+                            e.fireCd = e.phase2 ? 1.85 : 2.5;
+                        }
+                    } else {
+                        e.fireCd -= dt;
+                        if (e.fireCd <= 0 && dist < 580) {
+                            e.telegraphTimer = 0.95;
+                            e.beamAngles = [toPlayer - 0.28, toPlayer, toPlayer + 0.28];
+                        }
+                    }
+                } else if (e.type === 'kraken_head') {
+                    e.phase2 = e.hp <= e.maxHp * 0.5;
+                    e.fireCd -= dt;
+                    if (e.fireCd <= 0 && dist < 560) {
+                        e.fireCd = e.phase2 ? 1.15 : 1.65;
+                        const ways = e.phase2 ? 9 : 7;
+                        const arc = e.phase2 ? 1.05 : 0.85;
+                        for (let s = 0; s < ways; s++) {
+                            const a = toPlayer + (s - (ways - 1) / 2) * (arc / (ways - 1));
+                            enemyBullets.push({
+                                x: e.x + Math.cos(a) * (e.r * 0.75),
+                                y: e.y + Math.sin(a) * (e.r * 0.75),
+                                vx: Math.cos(a) * (e.phase2 ? 285 : 250),
+                                vy: Math.sin(a) * (e.phase2 ? 285 : 250),
+                                r: 7.5,
+                                dmg: 22,
+                                life: 2.6,
+                                isInk: true
+                            });
+                        }
+                        if (e.phase2) {
+                            enemyBullets.push({
+                                x: e.x, y: e.y,
+                                vx: Math.cos(toPlayer) * 355, vy: Math.sin(toPlayer) * 355,
+                                r: 9.5, dmg: 26, life: 2.4, isInk: true
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 敵弾更新（岩礁遮断）
+            for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                const eb = enemyBullets[i];
+                eb.life -= dt;
+                if (eb.life <= 0) {
+                    enemyBullets.splice(i, 1);
+                    continue;
+                }
+                eb.x += eb.vx * dt;
+                eb.y += eb.vy * dt;
+
+                if (reefs.some(rf => hypot(eb.x - rf.x, eb.y - rf.y) <= rf.r * 0.94 + eb.r)) {
+                    enemyBullets.splice(i, 1);
+                    continue;
+                }
+                if (hypot(eb.x - player.x, eb.y - player.y) <= player.r + eb.r * 0.8) {
+                    damagePlayer(eb.dmg);
+                    enemyBullets.splice(i, 1);
+                }
+            }
+
+            // ドロップアイテム回収（経験値のみ磁力対象、回復薬・酒樽は固定42px以内のみ）
+            const xpMagnetR = 48 + player.skills.magnet_net * 24;
+            for (let i = drops.length - 1; i >= 0; i--) {
+                const dr = drops[i];
+                dr.phase += dt * 4;
+                const dx = player.x - dr.x;
+                const dy = player.y - dr.y;
+                const d = hypot(dx, dy);
+
+                if (dr.type === 'heal') {
+                    if (Math.random() < 0.14) addParticle(dr.x + rand(-10, 10), dr.y - 6, 0, -24, 4, '#4ade80', 0.6, true);
+                    if (d <= 42) {
+                        const healAmt = Math.round(player.maxHp * 0.35);
+                        player.hp = Math.min(player.maxHp, player.hp + healAmt);
+                        sound.heal();
+                        addFloatingText(player.x, player.y - 24, `+${healAmt} HP`, '#4ade80', 16);
+                        drops.splice(i, 1);
+                    }
+                } else if (dr.type === 'rum') {
+                    if (d <= 42) {
+                        feverTimer = 8.0;
+                        sound.evolve();
+                        showBanner('ラム酒樽を獲得！フィーバーモード発動！', 3.0);
+                        drops.splice(i, 1);
+                    }
+                } else if (dr.type === 'relic') {
+                    if (d <= 48) {
+                        drops.splice(i, 1);
+                        openLevelUpModal(true);
+                        break;
+                    }
+                } else {
+                    // XPジェム
+                    if (d < xpMagnetR && d > 1) {
+                        const pullSpd = 260 + (xpMagnetR - d) * 2.2;
+                        dr.x += (dx / d) * pullSpd * dt;
+                        dr.y += (dy / d) * pullSpd * dt;
+                    }
+                    if (d <= 28) {
+                        player.xp += dr.val;
+                        score += dr.val * 5;
+                        drops.splice(i, 1);
+                        if (player.xp >= player.nextXp) {
+                            player.xp -= player.nextXp;
+                            player.lv++;
+                            player.nextXp = calcNextXp(player.lv);
+                            sound.levelUp();
+                            openLevelUpModal(false);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // エフェクト寿命更新
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = wakes.length - 1; i >= 0; i--) {
+                const w = wakes[i];
+                w.life -= dt;
+                w.r += 16 * dt;
+                if (w.life <= 0) wakes.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.life -= dt;
+                ft.y -= 28 * dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+            for (let i = lightnings.length - 1; i >= 0; i--) {
+                lightnings[i].life -= dt;
+                if (lightnings[i].life <= 0) lightnings.splice(i, 1);
+            }
+            for (let i = waterPlumes.length - 1; i >= 0; i--) {
+                const wp = waterPlumes[i];
+                wp.life -= dt;
+                wp.r += (wp.maxR - wp.r) * 8 * dt;
+                if (wp.life <= 0) waterPlumes.splice(i, 1);
+            }
+            for (let i = evoAwakenEffects.length - 1; i >= 0; i--) {
+                evoAwakenEffects[i].life -= rawDt;
+                if (evoAwakenEffects[i].life <= 0) evoAwakenEffects.splice(i, 1);
+            }
+
+            updateHud();
+        }
+
+        function updateHud() {
+            if (!player) return;
+            const hpPct = clamp((player.hp / player.maxHp) * 100, 0, 100);
+            hudHpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+            hudHpFill.style.width = `${hpPct}%`;
+            hudHpFill.style.background = hpPct < 30
+                ? 'linear-gradient(90deg, #991b1b, #ef4444)'
+                : 'linear-gradient(90deg, #16a34a, #4ade80)';
+
+            hudLvText.textContent = `Lv.${player.lv}`;
+            hudXpText.textContent = `${Math.floor(player.xp)} / ${player.nextXp}`;
+            hudXpFill.style.width = `${clamp((player.xp / player.nextXp) * 100, 0, 100)}%`;
+
+            hudScoreWrap.innerHTML = `${SVG.trophy}<span>${score.toLocaleString()}</span>`;
+            hudKillWrap.innerHTML = `${SVG.skull}<span>${kills}</span>`;
+
+            const m = Math.floor(elapsed / 60);
+            const s = String(Math.floor(elapsed % 60)).padStart(2, '0');
+            hudTimePill.innerHTML = `${SVG.clock}<span>${m}:${s}</span>`;
+
+            const wMap = {
+                clear: [SVG.sun, '晴天'],
+                storm: [SVG.storm, '暴風雨'],
+                fog: [SVG.fog, '濃霧'],
+                volcano: [SVG.volcano, '海底火山']
+            };
+            const [wSvg, wName] = wMap[weather] || wMap.clear;
+            hudWeatherPill.innerHTML = `${wSvg}<span>${wName}</span>`;
+
+            // ボス大型HPバー更新
+            const major = enemies.find(e => !e.dead && e.hp > 0 && (e.type === 'boss' || e.type === 'kraken_head'));
+            if (major) {
+                bossHpContainer.classList.remove('hidden');
+                if (major.type === 'kraken_head') {
+                    bossHpContainer.classList.add('kraken-theme');
+                    bossNameLabel.textContent = major.hp <= major.maxHp * 0.5 ? '深海のクラーケン【狂乱】' : '深海のクラーケン';
+                } else {
+                    bossHpContainer.classList.remove('kraken-theme');
+                    bossNameLabel.textContent = major.hp <= major.maxHp * 0.5 ? '重装ガレオン旗艦【激怒】' : '重装ガレオン旗艦';
+                }
+                bossHpDelayVal += (major.hp - bossHpDelayVal) * 0.14;
+                bossHpNum.textContent = `${Math.ceil(major.hp)} / ${major.maxHp}`;
+                bossBarFill.style.width = `${clamp((major.hp / major.maxHp) * 100, 0, 100)}%`;
+                bossBarDelay.style.width = `${clamp((bossHpDelayVal / major.maxHp) * 100, 0, 100)}%`;
+            } else {
+                bossHpContainer.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 14. 描画エンジン（タイトルライブ背景＆バトル海図アート）
+        // ==========================================
+        function drawTitleBackground(dt) {
+            const bgGrad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.8);
+            bgGrad.addColorStop(0, '#0f2847');
+            bgGrad.addColorStop(0.55, '#08182c');
+            bgGrad.addColorStop(1, '#040b14');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, viewW, viewH);
+
+            const t = performance.now() * 0.001;
+            // 海図グリッド
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+            ctx.lineWidth = 1;
+            const step = 90;
+            const ox = (t * 14) % step;
+            const oy = (t * 8) % step;
+            for (let x = -step + ox; x < viewW + step; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, viewH); ctx.stroke();
+            }
+            for (let y = -step + oy; y < viewH + step; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
+            }
+
+            // 背景羅針盤ローズ透かし
+            ctx.save();
+            ctx.translate(viewW * 0.5, viewH * 0.5);
+            ctx.rotate(t * 0.04);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.12)';
+            ctx.lineWidth = 1.5;
+            const rad = Math.min(viewW, viewH) * 0.36;
+            ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, rad * 0.86, 0, Math.PI * 2); ctx.stroke();
+            for (let i = 0; i < 8; i++) {
+                const a = (i / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * rad * 0.2, Math.sin(a) * rad * 0.2);
+                ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // 巡航するシルエット艦
+            for (const s of titleShips) {
+                s.x += (Math.cos(s.angle) * s.speed * dt) / viewW;
+                s.y += (Math.sin(s.angle) * s.speed * dt) / viewH;
+                if (s.x < -0.1) s.x = 1.1;
+                if (s.x > 1.1) s.x = -0.1;
+                if (s.y < -0.1) s.y = 1.1;
+                if (s.y > 1.1) s.y = -0.1;
+
+                ctx.save();
+                ctx.translate(s.x * viewW, s.y * viewH);
+                ctx.rotate(s.angle);
+                ctx.scale(s.scale, s.scale);
+                ctx.fillStyle = s.isEnemy ? 'rgba(153, 27, 27, 0.42)' : 'rgba(212, 175, 55, 0.32)';
+                ctx.beginPath();
+                ctx.moveTo(28, 0); ctx.lineTo(10, 12); ctx.lineTo(-22, 10); ctx.lineTo(-26, 0); ctx.lineTo(-22, -10); ctx.lineTo(10, -12);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = 'rgba(248, 250, 252, 0.28)';
+                ctx.fillRect(-4, -14, 7, 28);
+                ctx.restore();
+            }
+
+            // 漂う火の粉
+            for (const sp of titleSparks) {
+                sp.y -= (sp.vy * dt) / viewH;
+                if (sp.y < 0) { sp.y = 1; sp.x = Math.random(); }
+                ctx.fillStyle = `rgba(251, 191, 36, ${sp.alpha})`;
+                ctx.beginPath();
+                ctx.arc(sp.x * viewW, sp.y * viewH, sp.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawPlayerShip() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+
+            // 自動照準の薄い射程サークル
+            const rng = getPlayerRange();
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.16)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, rng, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 船体（完全左右対称：船首が+X方向）
+            ctx.save();
+            ctx.rotate(player.angle);
+            if (player.invuln > 0 && Math.floor(player.invuln * 20) % 2 === 0) ctx.globalAlpha = 0.55;
+
+            // 船影
+            ctx.fillStyle = 'rgba(2, 8, 17, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(32, 0); ctx.quadraticCurveTo(14, 17, -24, 14); ctx.lineTo(-28, 0); ctx.lineTo(-24, -14); ctx.quadraticCurveTo(14, -17, 32, 0);
+            ctx.fill();
+
+            // バウスプリット（船首斜檣）
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(38, 0); ctx.stroke();
+
+            // 左右の舷側大砲（各3門・完全対称）
+            ctx.fillStyle = '#1e293b';
+            [-11, -1, 9].forEach(cx => {
+                ctx.fillRect(cx - 2, -16, 4, 4);
+                ctx.fillRect(cx - 2, 12, 4, 4);
+            });
+
+            // マホガニー船体アウトライン
+            ctx.fillStyle = '#5c2812';
+            ctx.strokeStyle = '#e6c373';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(30, 0);
+            ctx.quadraticCurveTo(12, 15, -22, 12);
+            ctx.lineTo(-26, 0);
+            ctx.lineTo(-22, -12);
+            ctx.quadraticCurveTo(12, -15, 30, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // チーク材甲板＆板目ライン
+            ctx.fillStyle = '#9a5b2c';
+            ctx.beginPath();
+            ctx.moveTo(23, 0);
+            ctx.quadraticCurveTo(9, 11, -18, 9);
+            ctx.lineTo(-21, 0);
+            ctx.lineTo(-18, -9);
+            ctx.quadraticCurveTo(9, -11, 23, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(69, 26, 3, 0.45)';
+            ctx.lineWidth = 1;
+            [-4, 0, 4].forEach(ly => {
+                ctx.beginPath(); ctx.moveTo(-17, ly); ctx.lineTo(17, ly); ctx.stroke();
+            });
+
+            // 船尾楼キャビン＆ランタン
+            ctx.fillStyle = '#451a03';
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(-22, -7, 8, 14);
+            ctx.strokeRect(-22, -7, 8, 14);
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(-24, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+
+            // 前後二段のクリーム色横帆（完全対称）
+            ctx.fillStyle = '#fdf6e3';
+            ctx.strokeStyle = '#b48a3e';
+            ctx.lineWidth = 1.4;
+            // 主帆
+            ctx.beginPath();
+            ctx.moveTo(4, -17); ctx.quadraticCurveTo(9, 0, 4, 17); ctx.lineTo(-2, 17); ctx.quadraticCurveTo(3, 0, -2, -17); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // 前帆
+            ctx.beginPath();
+            ctx.moveTo(15, -13); ctx.quadraticCurveTo(19, 0, 15, 13); ctx.lineTo(10, 13); ctx.quadraticCurveTo(14, 0, 10, -13); ctx.closePath();
+            ctx.fill(); ctx.stroke();
+
+            ctx.restore();
+
+            // 旋回する真鍮製主砲（リコイル付き）
+            ctx.save();
+            ctx.rotate(player.turretAngle);
+            const rec = player.recoil;
+            ctx.fillStyle = '#d4af37';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 1.4;
+            ctx.fillRect(2 - rec, -3.5, 18, 7);
+            ctx.strokeRect(2 - rec, -3.5, 18, 7);
+            ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        function drawKrakenHead(e) {
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            const rage = e.hp <= e.maxHp * 0.5;
+            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 4.5);
+            const bioCol = rage ? '#f43f5e' : '#38bdf8';
+
+            // 海面下の墨影＆白波リング
+            ctx.fillStyle = 'rgba(15, 5, 28, 0.55)';
+            ctx.beginPath(); ctx.arc(0, 4, e.r * 1.18, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, e.r * 1.05 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+
+            // 前方6本のうねる前腕触手
+            const toP = Math.atan2(player.y - e.y, player.x - e.x);
+            for (let f = 0; f < 6; f++) {
+                const baseA = toP + (f - 2.5) * 0.34;
+                const wave = Math.sin(elapsed * 5 + f) * 10;
+                const sx = Math.cos(baseA) * 28;
+                const sy = Math.sin(baseA) * 28;
+                const ex = Math.cos(baseA) * 62 - Math.sin(baseA) * wave;
+                const ey = Math.sin(baseA) * 62 + Math.cos(baseA) * wave;
+                ctx.strokeStyle = e.hitFlash > 0 ? '#ffffff' : '#4c1d95';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) * 0.5 + wave * 0.4, (sy + ey) * 0.5, ex, ey); ctx.stroke();
+            }
+
+            // 波打つ側鰭
+            ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#581c87';
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 1.8;
+            [-1, 1].forEach(side => {
+                ctx.beginPath();
+                ctx.moveTo(side * 24, -18);
+                ctx.quadraticCurveTo(side * 56, -34 + Math.sin(elapsed * 4) * 6, side * 34, 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // 流線型外套膜（メインボディ）
+            const mantleGrad = ctx.createRadialGradient(-8, -14, 6, 0, 0, e.r);
+            mantleGrad.addColorStop(0, e.hitFlash > 0 ? '#ffffff' : '#7e22ce');
+            mantleGrad.addColorStop(0.65, e.hitFlash > 0 ? '#f3e8ff' : '#3b0764');
+            mantleGrad.addColorStop(1, '#1e0536');
+            ctx.fillStyle = mantleGrad;
+            ctx.strokeStyle = '#d8b4fe';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(0, -e.r * 1.15);
+            ctx.bezierCurveTo(e.r * 0.95, -e.r * 0.7, e.r * 0.85, e.r * 0.65, 0, e.r * 0.88);
+            ctx.bezierCurveTo(-e.r * 0.85, e.r * 0.65, -e.r * 0.95, -e.r * 0.7, 0, -e.r * 1.15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 硬質な背筋リッジ
+            ctx.strokeStyle = 'rgba(233, 213, 255, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(0, -e.r * 0.95); ctx.lineTo(0, e.r * 0.45); ctx.stroke();
+
+            // 脈動する生体発光（バイオルミネッセンス）斑点
+            ctx.fillStyle = bioCol;
+            ctx.globalAlpha = 0.55 + pulse * 0.45;
+            [[-14, -22, 4], [14, -22, 4], [-18, -4, 5], [18, -4, 5], [0, -34, 4.5]].forEach(([bx, by, br]) => {
+                ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // プレイヤーを追尾する縦スリット瞳孔の双眸
+            const lookX = Math.cos(toP) * 3;
+            const lookY = Math.sin(toP) * 3;
+            [-14, 14].forEach(ex => {
+                ctx.fillStyle = rage ? '#ef4444' : '#fbbf24';
+                ctx.strokeStyle = '#1e0536';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.ellipse(ex, 16, 8, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = '#090312';
+                ctx.beginPath(); ctx.ellipse(ex + lookX, 16 + lookY, 2.2, 5, 0, 0, Math.PI * 2); ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        function drawKrakenTentacle(e) {
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            const pulse = 0.5 + 0.5 * Math.sin(elapsed * 5 + e.orbitAngle);
+
+            // 叩きつけ予告ライン
+            if (e.slamState === 1) {
+                const ex = Math.cos(e.slamAngle) * 140;
+                const ey = Math.sin(e.slamAngle) * 140;
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.lineWidth = 36;
+                ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ex, ey); ctx.stroke();
+
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(ex, ey); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 深淵渦＆白波リング
+            ctx.fillStyle = 'rgba(15, 5, 28, 0.5)';
+            ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 22 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
+
+            // 立体テーパー触手（うねり付き）
+            const sway = Math.sin(elapsed * 4.5 + e.orbitAngle * 2) * 12;
+            const liftY = e.slamState === 1 ? -14 : 0;
+            const tipX = sway + (e.slamAnim > 0 ? Math.cos(e.slamAngle) * 28 * e.slamAnim : 0);
+            const tipY = -44 + liftY + (e.slamAnim > 0 ? Math.sin(e.slamAngle) * 28 * e.slamAnim : 0);
+
+            ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#4c1d95';
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-14, 4);
+            ctx.quadraticCurveTo(-10 + sway * 0.5, -22, tipX - 3, tipY);
+            ctx.lineTo(tipX + 3, tipY);
+            ctx.quadraticCurveTo(10 + sway * 0.5, -22, 14, 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 立体吸盤列
+            for (let s = 0; s < 5; s++) {
+                const t = (s + 1) / 6;
+                const sx = tipX * t;
+                const sy = tipY * t;
+                const sr = (1 - t * 0.6) * 4.2;
+                ctx.fillStyle = e.slamState === 1 ? '#f43f5e' : '#e9d5ff';
+                ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 触手個別HPバー
+            const pct = clamp(e.hp / e.maxHp, 0, 1);
+            ctx.fillStyle = 'rgba(4, 10, 20, 0.85)';
+            ctx.fillRect(-20, 16, 40, 5);
+            ctx.fillStyle = pct < 0.35 ? '#ef4444' : '#a855f7';
+            ctx.fillRect(-19, 17, 38 * pct, 3);
+
+            ctx.restore();
+        }
+
+        function drawEnemy(e) {
+            if (e.type === 'kraken_head') {
+                drawKrakenHead(e);
+                return;
+            }
+            if (e.type === 'kraken_tentacle') {
+                drawKrakenTentacle(e);
+                return;
+            }
+
+            ctx.save();
+            ctx.translate(e.x, e.y);
+
+            // 鉤縄ライン
+            if (e.grappleActive) {
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(player.x - e.x, player.y - e.y); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // ボス3方向放射砲撃それぞれの赤予測線（岩礁クリップ付き）
+            if (e.type === 'boss' && e.telegraphTimer > 0 && e.beamAngles.length > 0) {
+                const locked = e.telegraphTimer <= 0.18;
+                for (const ba of e.beamAngles) {
+                    const end = clipRayToReefs(e.x, e.y, ba, 620);
+                    const lx = end.x - e.x;
+                    const ly = end.y - e.y;
+
+                    ctx.strokeStyle = locked ? 'rgba(254, 240, 138, 0.48)' : 'rgba(239, 68, 68, 0.24)';
+                    ctx.lineWidth = locked ? 18 : 13;
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(lx, ly); ctx.stroke();
+
+                    ctx.strokeStyle = locked ? '#fef08a' : '#ef4444';
+                    ctx.lineWidth = 2.2;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(lx, ly); ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+
+            // シールドバリア表示
+            if (e.shielded && e.type !== 'shield_flagship') {
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(0, 0, e.r + 6, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            ctx.rotate(e.angle);
+            if (e.type === 'ghost') ctx.globalAlpha = 0.68;
+
+            // 艦種別カラー＆シルエット
+            const palette = {
+                sloop: ['#7f1d1d', '#fca5a5', '#f8fafc'],
+                frigate: ['#1e3a8a', '#93c5fd', '#e0f2fe'],
+                fireship: ['#9a3412', '#fdba74', '#fef08a'],
+                mortar: ['#3f3f46', '#f87171', '#fca5a5'],
+                grappler: ['#4c1d95', '#c4b5fd', '#fde047'],
+                shield_flagship: ['#0c4a6e', '#38bdf8', '#bae6fd'],
+                boss: ['#450a0a', '#f59e0b', '#dc2626'],
+                treasure: ['#78350f', '#fde047', '#fef08a'],
+                ghost: ['#1e293b', '#5eead4', '#99f6e4']
+            };
+            const [hullCol, trimCol, sailCol] = palette[e.type] || palette.sloop;
+            const r = e.r;
+
+            ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : hullCol;
+            ctx.strokeStyle = trimCol;
+            ctx.lineWidth = e.isBoss ? 3 : 1.8;
+            ctx.beginPath();
+            ctx.moveTo(r * 1.25, 0);
+            ctx.quadraticCurveTo(r * 0.4, r * 0.72, -r, r * 0.56);
+            ctx.lineTo(-r * 1.15, 0);
+            ctx.lineTo(-r, -r * 0.56);
+            ctx.quadraticCurveTo(r * 0.4, -r * 0.72, r * 1.25, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 帆・兵装ディテール
+            ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : sailCol;
+            ctx.fillRect(-r * 0.25, -r * 0.72, r * 0.36, r * 1.44);
+            if (e.isBoss || e.type === 'treasure' || e.type === 'frigate') {
+                ctx.fillRect(r * 0.35, -r * 0.55, r * 0.28, r * 1.1);
+            }
+
+            ctx.restore();
+
+            // 頭上HPバー（無傷の通常敵は非表示にして画面をスッキリ維持）
+            if (!e.isBoss && (e.hp < e.maxHp || e.type === 'treasure' || SPECIAL_TYPES.includes(e.type))) {
+                const bw = Math.max(28, e.r * 1.6);
+                const pct = clamp(e.hp / e.maxHp, 0, 1);
+                ctx.fillStyle = 'rgba(4, 10, 20, 0.85)';
+                ctx.fillRect(-bw / 2, -e.r - 12, bw, 5);
+                ctx.fillStyle = e.type === 'treasure' ? '#facc15' : '#ef4444';
+                ctx.fillRect(-bw / 2 + 1, -e.r - 11, (bw - 2) * pct, 3);
+            }
+        }
+
+        function drawBattleScene() {
+            const camX = clamp(player.x - viewW / 2, 0, Math.max(0, WORLD_W - viewW));
+            const camY = clamp(player.y - viewH / 2, 0, Math.max(0, WORLD_H - viewH));
+
+            ctx.save();
+            if (shakeTimer > 0) {
+                ctx.translate(rand(-shakePower, shakePower), rand(-shakePower, shakePower));
+            }
+            ctx.translate(-camX, -camY);
+
+            // 深海ネイビー海面ベース
+            ctx.fillStyle = '#07172b';
+            ctx.fillRect(camX, camY, viewW, viewH);
+
+            // 海図緯度・経度グリッド
+            const grid = 160;
+            const gx0 = Math.floor(camX / grid) * grid;
+            const gy0 = Math.floor(camY / grid) * grid;
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+            ctx.lineWidth = 1;
+            for (let x = gx0; x <= camX + viewW + grid; x += grid) {
+                ctx.beginPath(); ctx.moveTo(x, camY); ctx.lineTo(x, camY + viewH); ctx.stroke();
+            }
+            for (let y = gy0; y <= camY + viewH + grid; y += grid) {
+                ctx.beginPath(); ctx.moveTo(camX, y); ctx.lineTo(camX + viewW, y); ctx.stroke();
+            }
+
+            // 海域中央の羅針盤ローズ透かし
+            ctx.save();
+            ctx.translate(WORLD_W / 2, WORLD_H / 2);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.1)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 260, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, 220, 0, Math.PI * 2); ctx.stroke();
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(Math.cos(a) * 60, Math.sin(a) * 60);
+                ctx.lineTo(Math.cos(a) * 260, Math.sin(a) * 260);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // 海域境界線＆真鍮ブイ
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([14, 10]);
+            ctx.strokeRect(WORLD_MARGIN, WORLD_MARGIN, WORLD_W - WORLD_MARGIN * 2, WORLD_H - WORLD_MARGIN * 2);
+            ctx.setLineDash([]);
+
+            // 渦潮描画
+            for (const wp of whirlpools) {
+                ctx.save();
+                ctx.translate(wp.x, wp.y);
+                ctx.rotate(wp.rot);
+                for (let ring = 1; ring <= 4; ring++) {
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${0.12 + ring * 0.06})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, (wp.r * ring) / 4, 0, Math.PI * 1.55);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 海底サルベージ円（面積3倍 r=199・12時起点の外周残り時間リング付き）
+            if (mission && mission.type === 'salvage') {
+                ctx.save();
+                ctx.translate(mission.x, mission.y);
+                const progPct = clamp(mission.progress / 8, 0, 1);
+                const timePct = clamp(mission.timer / mission.maxTimer, 0, 1);
+
+                // 海域エリア塗りと内側滞在ゲージ
+                ctx.fillStyle = 'rgba(14, 165, 233, 0.1)';
+                ctx.beginPath(); ctx.arc(0, 0, mission.r, 0, Math.PI * 2); ctx.fill();
+
+                if (progPct > 0) {
+                    ctx.strokeStyle = '#facc15';
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, mission.r - 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progPct);
+                    ctx.stroke();
+                }
+
+                // 外周残り時間リング（12時起点・時計回り減少）
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+                ctx.lineWidth = 8;
+                ctx.beginPath(); ctx.arc(0, 0, mission.r + 6, 0, Math.PI * 2); ctx.stroke();
+
+                const ringCol = mission.timer <= 5 ? '#ef4444' : (mission.timer <= 10 ? '#f59e0b' : '#38bdf8');
+                ctx.strokeStyle = ringCol;
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(0, 0, mission.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * timePct);
+                ctx.stroke();
+
+                // サークル上部バッジ
+                ctx.fillStyle = 'rgba(6, 16, 29, 0.92)';
+                ctx.strokeStyle = ringCol;
+                ctx.lineWidth = 1.5;
+                ctx.fillRect(-74, -mission.r - 36, 148, 24);
+                ctx.strokeRect(-74, -mission.r - 36, 148, 24);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`確保 ${Math.floor(progPct * 100)}% | 残 ${mission.timer.toFixed(1)}s`, 0, -mission.r - 20);
+                ctx.restore();
+            }
+
+            // 溶岩溜まり＆予兆円
+            for (const lp of lavaPools) {
+                ctx.fillStyle = 'rgba(234, 88, 12, 0.35)';
+                ctx.strokeStyle = '#f97316';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(lp.x, lp.y, lp.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            for (const mw of magmaWarnings) {
+                const p = 1 - mw.timer / mw.maxTimer;
+                ctx.strokeStyle = '#f97316';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(mw.x, mw.y, mw.r, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+                ctx.beginPath(); ctx.arc(mw.x, mw.y, mw.r * p, 0, Math.PI * 2); ctx.fill();
+            }
+            for (const lw of lightningWarnings) {
+                const p = 1 - lw.timer / lw.maxTimer;
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(lw.x, lw.y, lw.r, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+                ctx.beginPath(); ctx.arc(lw.x, lw.y, lw.r * p, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // 白波航跡
+            for (const w of wakes) {
+                ctx.strokeStyle = `rgba(186, 230, 253, ${(w.life / w.maxLife) * 0.35})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            // 玄武岩岩礁（多層描画＋白波）
+            for (const rf of reefs) {
+                const surf = 3 + Math.sin(elapsed * 2.5 + rf.surfPhase) * 2.5;
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.38)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                rf.pts.forEach((pt, idx) => {
+                    const px = rf.x + Math.cos(pt.a) * (pt.rad + surf);
+                    const py = rf.y + Math.sin(pt.a) * (pt.rad + surf);
+                    if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                rf.pts.forEach((pt, idx) => {
+                    const px = rf.x + Math.cos(pt.a) * pt.rad;
+                    const py = rf.y + Math.sin(pt.a) * pt.rad;
+                    if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // 浮遊機雷
+            for (const m of mines) {
+                ctx.fillStyle = '#1f2937';
+                ctx.strokeStyle = '#fb923c';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = Math.floor(elapsed * 6) % 2 ? '#ef4444' : '#fde047';
+                ctx.beginPath(); ctx.arc(m.x, m.y, 4, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // ドロップアイテム（回復薬：エメラルド光輪＋白十字ボトル、酒樽：黄金樽）
+            for (const dr of drops) {
+                const bob = Math.sin(dr.phase) * 3;
+                ctx.save();
+                ctx.translate(dr.x, dr.y + bob);
+                if (dr.type === 'heal') {
+                    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+                    ctx.beginPath(); ctx.arc(0, 0, 20 + Math.sin(dr.phase * 1.5) * 3, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#059669';
+                    ctx.strokeStyle = '#ecfdf5';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.roundRect(-9, -11, 18, 22, 5); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-2, -6, 4, 12);
+                    ctx.fillRect(-6, -2, 12, 4);
+                } else if (dr.type === 'rum') {
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+                    ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#78350f';
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.ellipse(0, 0, 10, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#fde047';
+                    ctx.font = 'bold 8px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('RUM', 0, 3);
+                } else if (dr.type === 'relic') {
+                    ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
+                    ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#facc15';
+                    ctx.strokeStyle = '#fffbeb';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(12, 0); ctx.lineTo(0, 14); ctx.lineTo(-12, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+                } else {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, 0); ctx.lineTo(0, 7); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // 敵艦・ボス・クラーケン描画
+            for (const e of enemies) {
+                if (!e.dead) drawEnemy(e);
+            }
+
+            // プレイヤー船描画
+            drawPlayerShip();
+
+            // ロックオンレティクル＆照準ガイド
+            if (player.targetEnemy && !player.targetEnemy.dead) {
+                const t = player.targetEnemy;
+                ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.save();
+                ctx.translate(t.x, t.y);
+                ctx.rotate(elapsed * 2.4);
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                const rr = t.r + 9;
+                ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+                for (let k = 0; k < 4; k++) {
+                    const a = (k / 4) * Math.PI * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (rr - 4), Math.sin(a) * (rr - 4));
+                    ctx.lineTo(Math.cos(a) * (rr + 5), Math.sin(a) * (rr + 5));
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // プレイヤー砲弾
+            for (const b of bullets) {
+                ctx.fillStyle = b.isTorpedo ? '#22d3ee' : (b.isFlame ? '#f97316' : (b.isCrit ? '#fde047' : '#f8fafc'));
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+
+            // 敵砲弾
+            for (const eb of enemyBullets) {
+                ctx.fillStyle = eb.isInk ? '#9333ea' : '#ef4444';
+                ctx.strokeStyle = eb.isInk ? '#f3e8ff' : '#fecaca';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(eb.x, eb.y, eb.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+
+            // 稲妻・水柱・進化覚醒エフェクト
+            for (const l of lightnings) {
+                ctx.strokeStyle = l.isBolt ? '#fef08a' : '#818cf8';
+                ctx.lineWidth = l.isBolt ? 4 : 2.5;
+                ctx.beginPath();
+                ctx.moveTo(l.x1, l.y1);
+                const segs = 6;
+                for (let s = 1; s < segs; s++) {
+                    const t = s / segs;
+                    ctx.lineTo(l.x1 + (l.x2 - l.x1) * t + rand(-18, 18), l.y1 + (l.y2 - l.y1) * t + rand(-12, 12));
+                }
+                ctx.lineTo(l.x2, l.y2);
+                ctx.stroke();
+            }
+
+            for (const wp of waterPlumes) {
+                ctx.strokeStyle = `rgba(224, 242, 254, ${wp.life / wp.maxLife})`;
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(wp.x, wp.y, wp.r, 0, Math.PI * 2); ctx.stroke();
+            }
+
+            for (const aw of evoAwakenEffects) {
+                const prog = 1 - aw.life / aw.maxLife;
+                ctx.save();
+                ctx.translate(aw.x, aw.y);
+                ctx.globalAlpha = 1 - prog;
+                const grad = ctx.createLinearGradient(0, -360, 0, 40);
+                grad.addColorStop(0, 'transparent');
+                grad.addColorStop(0.5, '#fde047');
+                grad.addColorStop(1, aw.color);
+                ctx.fillStyle = grad;
+                ctx.fillRect(-38 * (1 - prog * 0.5), -360, 76 * (1 - prog * 0.5), 400);
+
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, 40 + prog * 340, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+
+            // パーティクル＆ダメージ数値
+            for (const p of particles) {
+                ctx.globalAlpha = clamp(p.life / p.maxLife, 0, 1);
+                ctx.fillStyle = p.color;
+                if (p.isPlus) {
+                    ctx.fillRect(p.x - 1.5, p.y - 5, 3, 10);
+                    ctx.fillRect(p.x - 5, p.y - 1.5, 10, 3);
+                } else {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            for (const ft of floatingTexts) {
+                ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
+                ctx.font = `900 ${ft.size}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#040b14';
+                ctx.lineWidth = 3;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+
+            // 右下コンパス型ミニマップ
+            drawMinimap();
+
+            // 濃霧天候ビネット
+            if (weather === 'fog') {
+                const fogGrad = ctx.createRadialGradient(viewW / 2, viewH / 2, 110, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.52);
+                fogGrad.addColorStop(0, 'rgba(148, 163, 184, 0)');
+                fogGrad.addColorStop(1, 'rgba(15, 23, 42, 0.78)');
+                ctx.fillStyle = fogGrad;
+                ctx.fillRect(0, 0, viewW, viewH);
+            }
+
+            // フローティング・バーチャルジョイスティック描画
+            if (joy.active) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+                ctx.fillStyle = 'rgba(8, 22, 38, 0.42)';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(joy.startX, joy.startY, joy.maxR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+                const kx = joy.startX + joy.dx * joy.maxR;
+                const ky = joy.startY + joy.dy * joy.maxR;
+                ctx.fillStyle = 'rgba(230, 195, 115, 0.85)';
+                ctx.strokeStyle = '#fffbeb';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(kx, ky, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawMinimap() {
+            const mr = 54;
+            const mx = viewW - mr - 16;
+            const my = viewH - mr - 16;
+
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.fillStyle = 'rgba(6, 16, 29, 0.86)';
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.beginPath(); ctx.arc(0, 0, mr - 3, 0, Math.PI * 2); ctx.clip();
+
+            const scale = (mr * 2) / WORLD_W;
+            // 岩礁
+            ctx.fillStyle = '#475569';
+            for (const rf of reefs) {
+                ctx.beginPath(); ctx.arc((rf.x - WORLD_W / 2) * scale, (rf.y - WORLD_H / 2) * scale, Math.max(2, rf.r * scale), 0, Math.PI * 2); ctx.fill();
+            }
+            // サルベージ円
+            if (mission && mission.type === 'salvage') {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.arc((mission.x - WORLD_W / 2) * scale, (mission.y - WORLD_H / 2) * scale, mission.r * scale, 0, Math.PI * 2); ctx.stroke();
+            }
+            // 敵艦・ボス・黄金船
+            for (const e of enemies) {
+                if (e.dead) continue;
+                ctx.fillStyle = e.type === 'treasure' ? '#facc15' : (e.type.startsWith('kraken') ? '#c084fc' : (e.isBoss ? '#f97316' : '#ef4444'));
+                const dotR = e.isBoss || e.type === 'treasure' ? 3.5 : 1.7;
+                ctx.beginPath(); ctx.arc((e.x - WORLD_W / 2) * scale, (e.y - WORLD_H / 2) * scale, dotR, 0, Math.PI * 2); ctx.fill();
+            }
+            // 自船
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath(); ctx.arc((player.x - WORLD_W / 2) * scale, (player.y - WORLD_H / 2) * scale, 3, 0, Math.PI * 2); ctx.fill();
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 15. メインアニメーションループ起動
+        // ==========================================
+        let lastTime = performance.now();
+        function mainLoop(now) {
+            const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+            lastTime = now;
+
+            if (gameState === 'title') {
+                drawTitleBackground(rawDt);
+            } else {
+                if (gameState === 'playing') updateGame(rawDt);
+                drawBattleScene();
+            }
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            lastTime = performance.now();
+            requestAnimationFrame(mainLoop);
+        });
+    })();
+    </script>
+</body>
+</html>
